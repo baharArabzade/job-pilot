@@ -13,7 +13,7 @@ A site **Jobs** are fetched from, such as LinkedIn, Indeed, or jobs-in.nl.
 _Avoid_: Feed, provider, board
 
 **Manual Job**:
-A **Job** the user adds themselves by pasting a link to the posting.
+A **Job** the user adds themselves by pasting a link to the posting, or the posting's text when the link can't be read.
 _Avoid_: Custom job, imported job
 
 **Target Role**:
