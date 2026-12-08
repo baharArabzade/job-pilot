@@ -10,6 +10,19 @@ export type Job = {
   postedAt: string | null
 }
 
+export type JobDraft = {
+  title: string
+  company: string
+  location: string | null
+  url: string
+  description: string
+  postedAt: string | null
+}
+
+export type ReadOutcome =
+  | { outcome: 'preview'; draft: JobDraft }
+  | { outcome: 'need-paste'; message: string }
+
 export async function fetchJobs(): Promise<Job[]> {
   const response = await fetch('/api/jobs')
   if (!response.ok) {
@@ -17,6 +30,32 @@ export async function fetchJobs(): Promise<Job[]> {
   }
   const body = (await response.json()) as { jobs: Job[] }
   return body.jobs
+}
+
+export async function readJobLink(url: string): Promise<ReadOutcome> {
+  const response = await fetch('/api/jobs/read', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url }),
+  })
+  if (!response.ok) throw new Error('Could not read that link')
+  return (await response.json()) as ReadOutcome
+}
+
+export async function deleteJob(id: string): Promise<void> {
+  const response = await fetch(`/api/jobs/${encodeURIComponent(id)}`, { method: 'DELETE' })
+  if (!response.ok) throw new Error('Could not delete that Job')
+}
+
+export async function saveManualJob(draft: JobDraft): Promise<Job> {
+  const response = await fetch('/api/jobs', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(draft),
+  })
+  if (!response.ok) throw new Error('Could not add that Job')
+  const body = (await response.json()) as { job: Job }
+  return body.job
 }
 
 export function jobMeta(job: Job): string {

@@ -43,6 +43,11 @@ export class PostgresJobRepository implements JobRepository {
     return Number(result.rows[0]?.count ?? 0)
   }
 
+  async delete(id: string): Promise<boolean> {
+    const result = await this.pool.query('DELETE FROM jobs WHERE id = $1', [id])
+    return (result.rowCount ?? 0) > 0
+  }
+
   async upsertMany(jobs: Job[]): Promise<void> {
     const client = await this.pool.connect()
     try {

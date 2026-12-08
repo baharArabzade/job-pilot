@@ -288,23 +288,101 @@ nav.side button:hover {
   font: 12px/1 ui-sans-serif, system-ui, sans-serif;
 }
 
+.listhead .addjob {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-color: #2f5d8c;
+  background: #2f5d8c;
+  color: #fff;
+  border-radius: 8px;
+  padding: 0.4rem 0.7rem;
+}
+
+.listhead .addjob svg {
+  width: 16px;
+  height: 16px;
+}
+
+.listhead .addjob:hover {
+  background: #24496e;
+  border-color: #24496e;
+}
+
 .row {
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
-  text-align: left;
-  border: 0;
   border-bottom: 1px solid #e6eaef;
   background: transparent;
-  padding: 0.65rem 0.75rem;
 }
 
 .row:last-child {
   border-bottom: 0;
 }
 
+.rowmain {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0.65rem 0.5rem 0.65rem 0.75rem;
+}
+
 .row h2 {
   font-size: 0.95rem;
   font-weight: 650;
+}
+
+.iconbtn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #b42318;
+  padding: 0;
+}
+
+.iconbtn svg {
+  width: 24px;
+  height: 24px;
+}
+
+.jobdetail .iconbtn {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.jobdetail .iconbtn svg {
+  width: 30px;
+  height: 30px;
+}
+
+.iconbtn:hover {
+  background: #fdeceb;
+}
+
+.rowdelete {
+  margin-right: 0.45rem;
+}
+
+@media (hover: hover) {
+  .rowdelete {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .row:hover .rowdelete,
+  .row:focus-within .rowdelete {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .meta {
@@ -331,9 +409,58 @@ nav.side button:hover {
   padding: 1.2rem 1.4rem 3rem;
 }
 
+.jobpage.jobdetail {
+  width: 100%;
+}
+
+.jobpage.jobdetail .jobbody {
+  max-width: none;
+  width: 100%;
+}
+
+.jobtop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .jobpage h2 {
   font-size: 1.75rem;
   margin-top: 0.8rem;
+}
+
+.posting {
+  line-height: 1.5;
+}
+
+.posting p {
+  margin: 0.75rem 0;
+}
+
+.posting p:first-child {
+  margin-top: 0;
+}
+
+.posting ul {
+  margin: 0.4rem 0 0.85rem;
+  padding-left: 1.2rem;
+}
+
+.posting li {
+  margin: 0.2rem 0;
+}
+
+.posting strong {
+  font-weight: 650;
+}
+
+.field .posting {
+  max-height: 22rem;
+  overflow: auto;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #c5ced8;
+  border-radius: 8px;
+  background: #fff;
 }
 
 .jobpage .posting {
@@ -343,6 +470,71 @@ nav.side button:hover {
 .jobpage a {
   display: inline-block;
   margin-top: 1rem;
+}
+
+.note {
+  color: #5c6b7a;
+  font-size: 12px;
+  margin-top: 0.35rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.85rem 0;
+}
+
+.field span {
+  color: #5c6b7a;
+  font-size: 13px;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid #c5ced8;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.field textarea {
+  min-height: 8rem;
+  resize: vertical;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.btn {
+  border: 1px solid #1c2834;
+  background: #1c2834;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.55rem 0.95rem;
+}
+
+.btn.ghost {
+  background: transparent;
+  color: #1c2834;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.banner {
+  margin-top: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  background: #e7eef8;
+  border: 1px solid #c5d4e8;
+  border-radius: 10px;
 }
 
 @media (max-width: 900px) {
