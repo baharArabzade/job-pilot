@@ -1,0 +1,1805 @@
+<!DOCTYPE html>
+<!--
+  Three variants of the main screens (Feed, Split desk, Decision queue),
+  switchable via ?variant=, on a throwaway page. No app route exists yet
+  to host this (sub-shape B). PROTOTYPE — throw away after a variant wins.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>job-pilot main screens prototype</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1a1814;
+      --muted: #5e584f;
+      --line: #e4ddd2;
+      --paper: #f6f3ee;
+      --good: #0d7a4f;
+      --mid: #8a5a00;
+      --low: #8a3a2a;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font: 16px/1.45 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      color: var(--ink);
+      background: #d9d3c8;
+    }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    h1, h2, h3, p { margin: 0; }
+    #app { min-height: 100%; }
+
+    /* Prototype chrome. Not part of any variant. */
+    .proto-state {
+      position: fixed;
+      z-index: 40;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      height: 2.6rem;
+      overflow: hidden;
+      padding: 0.35rem 0.6rem;
+      background: #141414;
+      color: #d6ff6b;
+      font: 11px/1.35 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+    .proto-state pre {
+      margin: 0;
+      flex: 1;
+      min-width: 0;
+      white-space: pre;
+      overflow: auto;
+      font: inherit;
+      color: inherit;
+    }
+    .proto-state button {
+      flex: none;
+      border: 1px solid #d6ff6b;
+      background: transparent;
+      color: #d6ff6b;
+      border-radius: 999px;
+      padding: 0.25rem 0.55rem;
+      font: 11px/1.2 ui-sans-serif, system-ui, sans-serif;
+    }
+    .switcher {
+      position: fixed;
+      z-index: 40;
+      bottom: 0.75rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.3rem;
+      background: #141414;
+      color: #fff;
+      border-radius: 999px;
+      box-shadow: 0 8px 28px rgba(0,0,0,.35);
+    }
+    .switcher button {
+      width: 2.25rem;
+      height: 2.25rem;
+      border: 0;
+      border-radius: 999px;
+      background: #2a2a2a;
+      color: #fff;
+      font-size: 1.1rem;
+    }
+    .switcher .label {
+      min-width: 11.5rem;
+      padding: 0 0.6rem;
+      text-align: center;
+      font: 13px/1.2 ui-sans-serif, system-ui, sans-serif;
+    }
+    .switcher .label small {
+      display: block;
+      color: #aaa;
+      font-size: 10px;
+    }
+
+    /* Shared bits used inside variants, not a shared layout. */
+    .score-good { color: var(--good); }
+    .score-mid { color: var(--mid); }
+    .score-low { color: var(--low); }
+    .score-none { color: var(--muted); }
+    .proto-note {
+      font: 12px/1.4 ui-sans-serif, system-ui, sans-serif;
+      color: var(--muted);
+    }
+    .banner {
+      padding: 0.7rem 0.85rem;
+      background: #fff4d6;
+      border: 1px solid #e6d29a;
+      border-radius: 10px;
+      font: 14px/1.4 ui-sans-serif, system-ui, sans-serif;
+    }
+    .banner button {
+      margin-top: 0.35rem;
+      border: 0;
+      background: none;
+      padding: 0;
+      color: #6a4b00;
+      text-decoration: underline;
+    }
+    textarea, input[type="url"], input[type="text"] {
+      width: 100%;
+      padding: 0.65rem 0.7rem;
+      border: 1px solid #cfc6b8;
+      border-radius: 8px;
+      background: #fff;
+    }
+    textarea { min-height: 8rem; resize: vertical; }
+    .field { display: grid; gap: 0.3rem; margin: 0.85rem 0; }
+    .field span { font: 13px/1.3 ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+    .btn {
+      border: 1px solid #1a1814;
+      background: #1a1814;
+      color: #fff;
+      border-radius: 999px;
+      padding: 0.55rem 0.95rem;
+      font: 14px/1 ui-sans-serif, system-ui, sans-serif;
+    }
+    .btn.ghost { background: transparent; color: #1a1814; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .letter {
+      margin-top: 1rem;
+      padding: 0.9rem 1rem;
+      background: #fff;
+      border-left: 3px solid #1a1814;
+      white-space: pre-wrap;
+      font: 15px/1.5 Georgia, serif;
+    }
+    .stub {
+      padding: 1.5rem 1rem 3rem;
+      max-width: 36rem;
+    }
+    .stub h2 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+
+    /* ========== A · Feed ========== */
+    .var-a {
+      min-height: 100%;
+      padding: 3.1rem 0 7.5rem;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .var-a .phone {
+      width: min(28rem, 100%);
+      margin: 0 auto;
+      min-height: calc(100vh - 12rem);
+      padding-bottom: 4.25rem;
+      background: var(--paper);
+      box-shadow: 0 12px 40px rgba(0,0,0,.12);
+    }
+    .var-a header.bar, .var-a .tabbar {
+      display: flex;
+      align-items: center;
+    }
+    .var-a header.bar {
+      justify-content: space-between;
+      padding: 0.85rem 1rem 0.4rem;
+    }
+    .var-a header.bar strong { font-size: 1.05rem; letter-spacing: -0.02em; }
+    .var-a header.bar .tools { display: flex; gap: 0.35rem; }
+    .var-a header.bar .tools button, .var-a .texty {
+      border: 0;
+      background: #fff;
+      border-radius: 999px;
+      padding: 0.4rem 0.7rem;
+      font: 13px/1 ui-sans-serif, system-ui, sans-serif;
+    }
+    .var-a .pad { padding: 0.6rem 1rem 1.2rem; display: grid; gap: 0.7rem; }
+    .var-a .card {
+      display: grid;
+      grid-template-columns: 3.2rem 1fr;
+      gap: 0.75rem;
+      width: 100%;
+      text-align: left;
+      padding: 0.9rem;
+      border: 0;
+      border-radius: 14px;
+      background: #fff;
+      box-shadow: 0 1px 0 rgba(0,0,0,.04);
+    }
+    .var-a .card .n {
+      font: 700 1.7rem/1 ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: -0.04em;
+    }
+    .var-a .card h2 { font-size: 1rem; letter-spacing: -0.02em; }
+    .var-a .meta, .var-b .meta, .var-c .meta {
+      color: var(--muted);
+      font: 12px/1.35 ui-sans-serif, system-ui, sans-serif;
+      margin-top: 0.15rem;
+    }
+    .var-a .card .why {
+      margin-top: 0.35rem;
+      font-size: 0.92rem;
+      line-height: 1.35;
+    }
+    .var-a .new {
+      font: 11px/1 ui-sans-serif, system-ui, sans-serif;
+      background: #0d7a4f;
+      color: #fff;
+      border-radius: 999px;
+      padding: 0.12rem 0.4rem;
+      margin-left: 0.3rem;
+      vertical-align: 1px;
+    }
+    .var-a .tabbar {
+      position: fixed;
+      z-index: 25;
+      bottom: 4.6rem;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(28rem, 100%);
+      justify-content: space-around;
+      padding: 0.55rem 0.4rem;
+      background: #fff;
+      border-top: 1px solid var(--line);
+    }
+    .var-a .tabbar button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: 13px/1 ui-sans-serif, system-ui, sans-serif;
+      padding: 0.35rem 0.6rem;
+    }
+    .var-a .tabbar button[aria-current="page"] { color: var(--ink); font-weight: 650; }
+    .var-a .back {
+      border: 0; background: none; padding: 0;
+      font: 14px/1 ui-sans-serif, system-ui, sans-serif;
+      color: var(--muted);
+    }
+    .var-a .detail h2 { font-size: 1.45rem; letter-spacing: -0.03em; margin: 0.4rem 0 0.2rem; }
+    .var-a .detail .n { font: 700 2.4rem/1 ui-sans-serif, system-ui, sans-serif; }
+    .var-a .bodycopy { margin-top: 0.8rem; font-size: 0.98rem; }
+
+    /* ========== B · Split desk ========== */
+    .var-b {
+      min-height: 100%;
+      padding-top: 3.1rem;
+      background: #eceff3;
+      color: #15202b;
+      font: 14px/1.4 ui-sans-serif, system-ui, sans-serif;
+    }
+    .var-b .desk {
+      display: grid;
+      grid-template-columns: 11.5rem minmax(0, 22rem) 1fr;
+      width: 100%;
+      min-height: calc(100vh - 3.1rem);
+      padding-bottom: 5.5rem;
+    }
+    .var-b nav.side {
+      background: #1c2834;
+      color: #d5dde6;
+      padding: 1rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .var-b nav.side .brand {
+      color: #fff;
+      font-weight: 650;
+      padding: 0.3rem 0.55rem 0.8rem;
+    }
+    .var-b nav.side button {
+      text-align: left;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      border-radius: 8px;
+      padding: 0.5rem 0.55rem;
+    }
+    .var-b nav.side button[aria-current="page"],
+    .var-b nav.side button:hover { background: #2c3d4e; color: #fff; }
+    .var-b .listpane, .var-b .detailpane { min-width: 0; }
+    .var-b .listpane { background: #f7f8fa; }
+    .var-b .listpane.has-filters {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      min-height: calc(100vh - 3.1rem);
+    }
+    .var-b .jobcol {
+      margin: 0.85rem 1rem 1.5rem;
+      min-width: 0;
+      background: #fff;
+      border: 1px solid #d9dee5;
+      border-radius: 12px;
+    }
+    .var-b .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 0.65rem;
+      padding: 0.85rem 1rem 0.15rem;
+    }
+    .var-b .filters > .fcard:first-child { flex: 1 1 36rem; }
+    .var-b .filters > .saved { flex: 1 1 16rem; }
+    .var-b .filters > .proto-note { flex: 1 0 100%; margin: 0; }
+    .var-b .fcard {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem 0.45rem;
+      background: #fff;
+      border: 1px solid #d9dee5;
+      border-radius: 12px;
+      padding: 0.7rem 0.8rem;
+    }
+    .var-b .fhead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .var-b .fhead button.setname, .var-b .flink {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      color: #1c2834;
+      font: 600 13px/1.2 ui-sans-serif, system-ui, sans-serif;
+    }
+    .var-b .flink { color: #3d5a80; font-weight: 500; }
+    .var-b .applied { color: #5c6b7a; font-size: 12px; margin: 0; }
+    .var-b .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      width: auto;
+      text-align: left;
+      border: 0;
+      background: #eef2f6;
+      color: #15202b;
+      border-radius: 999px;
+      padding: 0.35rem 0.55rem 0.35rem 0.7rem;
+      margin: 0;
+      font: 12px/1.3 ui-sans-serif, system-ui, sans-serif;
+    }
+    .var-b .chip b { font-weight: 650; }
+    .var-b .chip span { flex: 1; }
+    .var-b .chip i { font-style: normal; color: #5c6b7a; }
+    .var-b .addmenu, .var-b .setmenu { flex: 1 0 100%; }
+    .var-b .addmenu { display: grid; gap: 0.25rem; }
+    .var-b .addmenu button, .var-b .setmenu button, .var-b .saved button {
+      text-align: left;
+      border: 0;
+      background: #f4f7fa;
+      border-radius: 8px;
+      padding: 0.4rem 0.55rem;
+      font: 12px/1.3 ui-sans-serif, system-ui, sans-serif;
+    }
+    .var-b .quick { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .var-b .quick button {
+      border: 1px solid #c5ced8;
+      background: #fff;
+      border-radius: 999px;
+      padding: 0.28rem 0.55rem;
+      font: 12px/1 ui-sans-serif, system-ui, sans-serif;
+    }
+    .var-b .quick button[aria-pressed="true"] { background: #1c2834; color: #fff; border-color: #1c2834; }
+    .var-b .saved h3 { font-size: 13px; margin: 0 0.2rem 0 0; }
+    .var-b .saved button[aria-current="true"] { background: #e7eef8; }
+    .var-b .rows { min-width: 0; }
+    .var-b .empty { padding: 1rem 0.85rem; color: #5c6b7a; }
+    .var-b .listhead {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid #d9dee5;
+      position: sticky;
+      top: 3.1rem;
+      background: #f7f8fa;
+    }
+    .var-b .listhead .tools { display: flex; gap: 0.35rem; align-items: center; }
+    .var-b .sort { position: relative; }
+    .var-b .listhead .sortmenu {
+      position: absolute;
+      z-index: 6;
+      top: calc(100% + 0.3rem);
+      right: 0;
+      min-width: 9.5rem;
+      padding: 0.25rem;
+      background: #fff;
+      border: 1px solid #d9dee5;
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(21, 32, 43, 0.12);
+    }
+    .var-b .listhead .sortmenu button {
+      display: block;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      border-radius: 6px;
+      padding: 0.4rem 0.5rem;
+    }
+    .var-b .listhead .sortmenu button[aria-current="true"] { background: #e7eef8; }
+    .var-b .listhead button, .var-b .mini {
+      border: 1px solid #c5ced8;
+      background: #fff;
+      border-radius: 6px;
+      padding: 0.3rem 0.5rem;
+      font: 12px/1 ui-sans-serif, system-ui, sans-serif;
+    }
+    .var-b .row {
+      display: block;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid #e6eaef;
+      background: transparent;
+      padding: 0.65rem 0.75rem;
+    }
+    .var-b .row[aria-current="true"] { background: #e7eef8; }
+    .var-b .row h2 { font-size: 0.95rem; font-weight: 650; }
+    .var-b .row-actions .btn[aria-pressed="true"] {
+      background: #1c2834;
+      color: #fff;
+      border-color: #1c2834;
+    }
+    .var-b .trackerpane {
+      background: #eceff3;
+      min-width: 0;
+      min-height: calc(100vh - 3.1rem);
+      padding: 0.9rem 0.9rem 5.5rem;
+    }
+    .var-b .board {
+      display: flex;
+      gap: 0.75rem;
+      align-items: flex-start;
+      overflow-x: auto;
+      padding-bottom: 0.4rem;
+    }
+    .var-b .column {
+      flex: 1 0 13.5rem;
+      max-width: 18rem;
+      min-height: 16rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding: 0.35rem;
+      border-radius: 12px;
+    }
+    .var-b .column.over { background: #e4ebf3; }
+    .var-b .column h2 {
+      display: flex;
+      align-items: baseline;
+      gap: 0.4rem;
+      font-size: 0.95rem;
+      font-weight: 650;
+      padding: 0.2rem 0.25rem 0.15rem;
+    }
+    .var-b .column h2 span { color: #5c6b7a; font-weight: 550; font-size: 0.85rem; }
+    .var-b .tcard {
+      display: grid;
+      gap: 0.12rem;
+      width: 100%;
+      text-align: left;
+      background: #fff;
+      border: 1px solid #d9dee5;
+      border-radius: 12px;
+      padding: 0.7rem 0.8rem;
+      cursor: grab;
+      color: inherit;
+      font: inherit;
+    }
+    .var-b .tcard strong { font-weight: 650; }
+    .var-b .tcard span { color: #5c6b7a; font-size: 12px; }
+    .var-b .tcard.dragging { opacity: 0.45; }
+    .var-b .sheet-back {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(21, 32, 43, 0.45);
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+    }
+    .var-b .sheet {
+      width: min(32rem, 100%);
+      max-height: min(34rem, calc(100vh - 4rem));
+      overflow: auto;
+      background: #fff;
+      border-radius: 16px;
+      padding: 1.15rem 1.25rem 1.3rem;
+    }
+    .var-b .sheet h2 { font-size: 1.45rem; letter-spacing: -0.02em; margin-top: 0.15rem; }
+    .var-b .sheet .meta { color: #5c6b7a; margin: 0.25rem 0 0.8rem; }
+    .var-b .sheet label {
+      display: grid;
+      gap: 0.3rem;
+      font-size: 12px;
+      color: #5c6b7a;
+      margin-bottom: 0.8rem;
+    }
+    .var-b .sheet select {
+      font: 14px/1.2 ui-sans-serif, system-ui, sans-serif;
+      color: #15202b;
+      border: 1px solid #c5ced8;
+      border-radius: 8px;
+      background: #fff;
+      padding: 0.4rem 0.5rem;
+    }
+    .var-b .sheet .posting { white-space: pre-wrap; }
+    .var-b .tracker-tools { display: flex; justify-content: flex-end; margin: 0 0.35rem 0.65rem; }
+    .var-b .tracker-tools button, .var-b .sheet .open-link {
+      border: 1px solid #c5ced8;
+      background: #fff;
+      border-radius: 8px;
+      padding: 0.4rem 0.7rem;
+      font: 13px/1 ui-sans-serif, system-ui, sans-serif;
+      color: #1c2834;
+    }
+    .var-b .sheet.form { width: min(46rem, 100%); }
+    .var-b .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .var-b .sheet-head h2 { margin: 0; }
+    .var-b .sheet-head label { margin: 0; min-width: 9rem; }
+    .var-b .sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 1.2rem; align-items: start; }
+    .var-b .sheet .field { margin: 0.45rem 0; }
+    .var-b .sheet .field span { font: 12px/1.3 ui-sans-serif, system-ui, sans-serif; color: #5c6b7a; }
+    .var-b .sheet .url-line { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+    .var-b .sheet .open-link { padding: 0; border: 0; background: transparent; color: #3d5a80; }
+    .var-b .sheet textarea { min-height: 14rem; }
+    .var-b .sheet .warn { color: #8a3a2a; font-size: 12px; margin: 0.2rem 0 0.4rem; }
+    .var-b .detailpane { background: #fff; padding: 1.1rem 1.4rem 2rem; }
+    .var-b .detailpane h2 { font-size: 1.35rem; letter-spacing: -0.02em; }
+    .var-b .jobpage { min-height: calc(100vh - 3.1rem); }
+    .var-b .jobpage .jobbody { max-width: 40rem; }
+    .var-b .jobpage h2 { font-size: 1.75rem; margin-top: 0.8rem; }
+    .var-b .scoreline { display: flex; align-items: baseline; gap: 0.7rem; margin: 0.6rem 0; }
+    .var-b .scoreline .n { font: 700 1.8rem/1 ui-sans-serif, system-ui, sans-serif; }
+    .var-b .wide {
+      display: grid;
+      grid-template-columns: 1.4fr 0.8fr;
+      gap: 1.5rem;
+      padding: 1.2rem 1.4rem 3rem;
+      background: #fff;
+    }
+    @media (max-width: 900px) {
+      .var-b .desk { grid-template-columns: minmax(0, 1fr); }
+      .var-b nav.side { flex-direction: row; flex-wrap: wrap; align-items: center; }
+      .var-b nav.side .brand { padding: 0.2rem 0.4rem; }
+      .var-b.hide-list .listpane, .var-b.hide-list nav.side { display: none; }
+      .var-b.hide-detail .detailpane { display: none; }
+      .var-b .wide { grid-template-columns: 1fr; }
+      .var-b .listhead { top: 0; position: static; }
+      .var-b .sheet-grid { grid-template-columns: 1fr; }
+    }
+    @media (min-width: 901px) {
+      .var-b .only-phone { display: none; }
+      .var-b .span-rest { grid-column: 2 / -1; }
+      .var-b .desk:has(.has-filters) {
+        grid-template-columns: 11.5rem minmax(0, 1fr);
+      }
+    }
+
+    /* ========== C · Decision queue ========== */
+    .var-c {
+      min-height: 100%;
+      background: #fbfbfa;
+      padding: 3.1rem 0 6.5rem;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .var-c .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.75rem;
+      width: min(52rem, calc(100% - 1.5rem));
+      margin: 0 auto 1rem;
+    }
+    .var-c .top .tools { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: flex-end; }
+    .var-c .top button {
+      border: 0;
+      background: transparent;
+      padding: 0.25rem 0.15rem;
+      font: 13px/1 ui-sans-serif, system-ui, sans-serif;
+      color: #444;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .var-c .stage {
+      width: min(52rem, calc(100% - 2rem));
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 4.5rem 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .var-c .film {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      position: sticky;
+      top: 5rem;
+    }
+    .var-c .film button {
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 8px;
+      padding: 0.35rem 0;
+      font: 600 0.95rem/1 ui-sans-serif, system-ui, sans-serif;
+    }
+    .var-c .film button[aria-current="true"] { border-color: #111; background: #fff; }
+    .var-c .hero .eyebrow {
+      font: 13px/1.3 ui-sans-serif, system-ui, sans-serif;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .var-c .hero .n {
+      font: 700 6.5rem/0.85 ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: -0.06em;
+      margin: 0.4rem 0 0.6rem;
+    }
+    .var-c .hero h1 {
+      font: 500 1.65rem/1.25 Georgia, "Iowan Old Style", serif;
+      max-width: 36rem;
+    }
+    .var-c .hero .jobtitle {
+      margin-top: 1rem;
+      font-size: 1rem;
+    }
+    .var-c .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1.6rem;
+    }
+    .var-c .actions .btn { border-radius: 8px; padding: 0.8rem 1rem; }
+    .var-c .quiet { max-width: 34rem; margin-top: 1.2rem; color: #444; }
+    @media (max-width: 700px) {
+      .var-c .stage { grid-template-columns: 1fr; }
+      .var-c .film {
+        flex-direction: row;
+        overflow-x: auto;
+        position: static;
+        padding-bottom: 0.3rem;
+      }
+      .var-c .film button { min-width: 2.8rem; }
+      .var-c .hero .n { font-size: 4.5rem; }
+      .var-c .hero h1 { font-size: 1.3rem; }
+      .var-c .top { align-items: flex-start; }
+      .var-c .top .tools { width: 100%; justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="proto-state">
+    <pre id="proto-state" aria-live="polite"></pre>
+    <button type="button" id="toggle-profile">Clear saved Profile</button>
+  </div>
+  <div id="app"></div>
+  <div class="switcher" id="switcher">
+    <button type="button" id="prev" aria-label="Previous variant">←</button>
+    <div class="label" id="switcher-label">A (Feed)<small>prototype · ← →</small></div>
+    <button type="button" id="next" aria-label="Next variant">→</button>
+  </div>
+  <script>
+    /* In-memory only. Scores and letters are placeholders, not model output. */
+    const VARIANTS = [
+      { id: "A", name: "Feed" },
+      { id: "B", name: "Split desk" },
+      { id: "C", name: "Decision queue" },
+    ];
+
+    const SAMPLE_CV = `Frontend engineer. Banking web: Vue, Nuxt, and TypeScript, with sign-in through Microsoft Entra ID and MSAL on Azure.
+
+Master's project: a machine-learning prototype. The real CV states what you built, which tools you used, and what was yours.
+
+Earlier product work at Bitagreen, ENEL, and Porsline.`;
+
+    const JOBS = [
+      {
+        id: "j1",
+        title: "Frontend Engineer",
+        company: "Adyen",
+        place: "Amsterdam",
+        source: "LinkedIn",
+        age: "2d ago",
+        tags: { roles: ["frontend"], seniority: "mid", language: "English", remote: true, days: 2 },
+        score: 86,
+        reason: "Vue, Nuxt, and TypeScript line up with your banking web work. The posting never mentions Azure or Entra ID, so that part of your background stays unused.",
+        text: "You will build the merchant dashboard in TypeScript. The team uses Vue and cares about accessible forms, loading states, and a calm review of pull requests. Hybrid in Amsterdam, English as the working language.",
+      },
+      {
+        id: "j2",
+        title: "Full-stack Engineer",
+        company: "Mollie",
+        place: "Amsterdam",
+        source: "jobs-in.nl",
+        age: "1d ago",
+        tags: { roles: ["fullstack"], seniority: "mid", language: "English", remote: false, days: 1 },
+        score: 81,
+        reason: "Payments UI plus a Node API is close to the product work you already describe. You would be missing production ownership of the API, which is not in your Profile.",
+        text: "Split your week between the checkout UI and a small Node service. English team, hybrid Amsterdam. They want someone who has shipped customer-facing flows, not only internal tools.",
+      },
+      {
+        id: "j3",
+        title: "Software Engineer",
+        company: "Booking.com",
+        place: "Rotterdam",
+        source: "Indeed",
+        age: "4d ago",
+        tags: { roles: ["software"], seniority: "mid", language: "English", remote: false, days: 4 },
+        score: 74,
+        reason: "The role is broad software engineering and your Profile shows shipped UI. It asks for backend services you have not described, so the match leans on the frontend half only.",
+        text: "Join a team that owns a slice of the guest experience, from the page to the service behind it. Java or Kotlin comes up often. The posting is in English and based in Rotterdam.",
+      },
+      {
+        id: "j4",
+        title: "Frontend Developer",
+        company: "TomTom",
+        place: "Amsterdam",
+        source: "LinkedIn",
+        age: "12d ago",
+        tags: { roles: ["frontend"], seniority: "mid", language: "English", remote: false, days: 12 },
+        score: 78,
+        reason: "Map UI in TypeScript fits the frontend work in your Profile. Nothing in the posting uses the Azure sign-in work, and the master's project is not relevant here.",
+        text: "Build web maps and search panels. TypeScript, component tests, and a designer in the same squad. Hybrid, English-speaking team.",
+      },
+      {
+        id: "j5",
+        title: "Junior Machine Learning Engineer",
+        company: "Picnic",
+        place: "Amsterdam",
+        source: "LinkedIn",
+        age: "5d ago",
+        tags: { roles: ["ml"], seniority: "junior", language: "English", remote: false, days: 5 },
+        score: 62,
+        reason: "Your master's project is the only ML fact in the Profile, and it matches the junior framing. There is no production ML work written down, so the score stays limited.",
+        text: "Help train and evaluate models that rank products. Python, a notebook habit, and a wish to learn the production path. English team in Amsterdam. Junior is stated in the title.",
+      },
+      {
+        id: "j6",
+        title: "React Native Developer",
+        company: "Uber",
+        place: "Amsterdam",
+        source: "Indeed",
+        age: "3w ago",
+        tags: { roles: ["mobile"], seniority: "mid", language: "English", remote: false, days: 21 },
+        score: 41,
+        reason: "The posting is mobile React Native. Your Profile describes Vue and Nuxt on the web, and it never mentions React Native, so most of the role is missing.",
+        text: "Ship driver-facing screens in React Native. The team pairs on features and releases weekly. Amsterdam, English.",
+      },
+    ];
+
+    const state = {
+      variant: "A",
+      screen: "jobs",
+      selectedId: "j1",
+      jobs: JOBS.map((j) => ({ ...j })),
+      savedToTracker: {},
+      jobMark: { j1: "wishlist", j4: "wishlist", j2: "applied" },
+      tracker: { j1: "wishlist", j4: "wishlist", j2: "applied", j3: "rejected", j6: "rejected" },
+      trackerOpen: "",
+      trackerDraft: null,
+      trackerNote: "",
+      letters: {},
+      letterStatus: {},
+      refresh: "idle",
+      refreshNote: "",
+      profile: {
+        savedCv: SAMPLE_CV,
+        savedExtras: "",
+        draftCv: null,
+        draftExtras: "",
+        showPaste: false,
+        uploadName: "",
+      },
+      manual: { link: "", paste: "", phase: "link", preview: null, message: "", showPaste: false },
+      filters: {
+        activeSet: "frontend",
+        chips: [
+          { id: "role", field: "Target Role", op: "contains", value: "Frontend, Full-stack" },
+          { id: "lang", field: "Language", op: "is", value: "English" },
+          { id: "loc", field: "Location", op: "is", value: "Netherlands" },
+        ],
+        quick: { amsterdam: false, recent: false, remote: false },
+        adding: false,
+        menu: false,
+      },
+      sort: "posted",
+      sortOpen: false,
+    };
+
+    const FILTER_SETS = {
+      frontend: {
+        name: "Frontend",
+        chips: [
+          { id: "role", field: "Target Role", op: "contains", value: "Frontend, Full-stack" },
+          { id: "lang", field: "Language", op: "is", value: "English" },
+          { id: "loc", field: "Location", op: "is", value: "Netherlands" },
+        ],
+      },
+      ml: {
+        name: "Junior-friendly ML",
+        chips: [
+          { id: "role", field: "Target Role", op: "contains", value: "Junior-friendly ML" },
+          { id: "sen", field: "Seniority", op: "is", value: "Junior" },
+          { id: "lang", field: "Language", op: "is", value: "English" },
+        ],
+      },
+    };
+
+    const ADDABLE_FILTERS = [
+      { id: "sen", field: "Seniority", op: "is", value: "Junior" },
+      { id: "ams", field: "Location", op: "is", value: "Amsterdam" },
+      { id: "soft", field: "Target Role", op: "contains", value: "Software Engineer" },
+    ];
+
+    const app = document.getElementById("app");
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+
+    function variantMeta() {
+      return VARIANTS.find((v) => v.id === state.variant);
+    }
+
+    function selected() {
+      return state.jobs.find((j) => j.id === state.selectedId) || state.jobs[0];
+    }
+
+    function hasProfile() {
+      return Boolean(state.profile.savedCv);
+    }
+
+    function band(score) {
+      if (score == null) return "score-none";
+      if (score >= 80) return "score-good";
+      if (score >= 60) return "score-mid";
+      return "score-low";
+    }
+
+    function scoreLabel(job) {
+      return hasProfile() && job.score != null ? String(job.score) : "–";
+    }
+
+    function reasonText(job) {
+      if (!hasProfile()) return "No Match Score until you save a Profile.";
+      return job.reason;
+    }
+
+    function stateText() {
+      const job = selected();
+      const p = state.profile;
+      return "PROTOTYPE STATE · "
+        + state.variant + " " + variantMeta().name
+        + " · " + state.screen
+        + " · " + (job ? job.title + " @ " + job.company : "no job")
+        + " · profile " + (hasProfile() ? "saved" : "empty")
+        + " · cv " + (p.savedCv ? p.savedCv.length : 0)
+        + " · extras " + p.savedExtras.length
+        + " · review " + (p.draftCv != null)
+        + " · letter " + (state.letterStatus[state.selectedId] || "none")
+        + " · refresh " + state.refresh
+        + " · manual " + state.manual.phase
+        + " · filters " + state.filters.chips.length
+        + " · quick " + Object.values(state.filters.quick).filter(Boolean).length
+        + " · sort " + state.sort
+        + " · mark " + (state.tracker[state.selectedId] || "none")
+        + " · shown " + state.jobs.filter(jobPasses).length
+        + "/" + state.jobs.length;
+    }
+
+    function render() {
+      const focus = document.activeElement;
+      const focusId = focus && focus.id;
+      const selStart = focus && typeof focus.selectionStart === "number" ? focus.selectionStart : null;
+      const selEnd = focus && typeof focus.selectionEnd === "number" ? focus.selectionEnd : null;
+      app.innerHTML = ({ A: renderA, B: renderB, C: renderC })[state.variant]();
+      document.getElementById("proto-state").textContent = stateText();
+      const meta = variantMeta();
+      document.getElementById("switcher-label").innerHTML =
+        esc(meta.id + " (" + meta.name + ")") + "<small>prototype · ← →</small>";
+      document.getElementById("toggle-profile").textContent = hasProfile()
+        ? "Clear saved Profile"
+        : "Restore sample Profile";
+      if (focusId) {
+        const el = document.getElementById(focusId);
+        if (el) {
+          el.focus();
+          if (selStart != null && el.setSelectionRange) el.setSelectionRange(selStart, selEnd);
+        }
+      }
+    }
+
+    function profileBanner() {
+      if (hasProfile()) return "";
+      return `<div class="banner">There is no Profile yet, so Jobs have no Match Score and Cover Letters stay off.
+        <br /><button type="button" data-action="goto" data-screen="profile">Add a Profile</button></div>`;
+    }
+
+    function jobMeta(job) {
+      return esc(job.company + " · " + job.place + " · " + job.source + " · " + job.age);
+    }
+
+    const TRACKER_COLUMNS = [
+      ["wishlist", "Wishlist"],
+      ["applied", "Applied"],
+      ["interview", "Interview"],
+      ["offer", "Offer"],
+      ["rejected", "Rejected"],
+    ];
+
+    function setTracker(id, status) {
+      if (!status) delete state.tracker[id];
+      else state.tracker[id] = status;
+      if (status === "applied" || status === "wishlist") state.jobMark[id] = status;
+      else delete state.jobMark[id];
+    }
+
+    function jobMarkActions(job) {
+      const mark = state.jobMark[job.id] || "";
+      const button = (value, onLabel, offLabel) =>
+        `<button class="btn ghost" type="button" data-action="mark-job" data-mark="${value}" data-id="${esc(job.id)}" aria-pressed="${mark === value ? "true" : "false"}">${mark === value ? onLabel : offLabel}</button>`;
+      return button("applied", "Applied", "Mark as applied")
+        + button("wishlist", "On wishlist", "Add to wishlist");
+    }
+
+    function trackerFormValues() {
+      const val = (id) => {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : "";
+      };
+      return {
+        company: val("tracker-company"),
+        title: val("tracker-title"),
+        place: val("tracker-place"),
+        salary: val("tracker-salary"),
+        url: val("tracker-url"),
+        text: (document.getElementById("tracker-text") || {}).value || "",
+        status: val("tracker-form-status") || "wishlist",
+      };
+    }
+
+    function trackerManualForm(job) {
+      const draft = state.trackerDraft || {};
+      const pick = (key, fallback) => esc(draft[key] != null ? draft[key] : (fallback || ""));
+      const status = draft.status || (job && state.tracker[job.id]) || "wishlist";
+      const url = draft.url != null ? draft.url : (job && job.url) || "";
+      const openable = /^https?:\/\//i.test(url);
+      const heading = pick("company", job && job.company) || "New Job";
+      return `<div class="sheet-back" data-action="close-tracker">
+        <div class="sheet form" data-action="noop">
+          <div class="sheet-head">
+            <h2>${heading}</h2>
+            <label>Status
+              <select id="tracker-form-status">
+                ${TRACKER_COLUMNS.map(([id, label]) => `<option value="${id}" ${status === id ? "selected" : ""}>${label}</option>`).join("")}
+              </select>
+            </label>
+          </div>
+          ${state.trackerNote ? `<p class="warn">${esc(state.trackerNote)}</p>` : ""}
+          <div class="sheet-grid">
+            <div>
+              <label class="field"><span>Company</span><input id="tracker-company" value="${pick("company", job && job.company)}" /></label>
+              <label class="field"><span>Job title</span><input id="tracker-title" value="${pick("title", job && job.title)}" /></label>
+              <label class="field"><span>Location</span><input id="tracker-place" value="${pick("place", job && job.place)}" /></label>
+              <label class="field"><span>Salary</span><input id="tracker-salary" value="${pick("salary", job && job.salary)}" /></label>
+              <label class="field"><span class="url-line">URL ${openable ? `<a class="open-link" id="tracker-open-link" href="${esc(url)}" target="_blank" rel="noopener">Open link</a>` : `<a class="open-link" id="tracker-open-link" hidden href="#">Open link</a>`}</span>
+                <input id="tracker-url" type="url" placeholder="https://" value="${esc(url)}" />
+              </label>
+            </div>
+            <label class="field"><span>Job description</span><textarea id="tracker-text">${pick("text", job && job.text)}</textarea></label>
+          </div>
+          <div class="row-actions">
+            <button class="btn" type="button" data-action="save-tracker-job" ${job ? `data-id="${esc(job.id)}"` : ""}>${job ? "Save" : "Add to Tracker"}</button>
+            ${job ? `<button class="btn ghost" type="button" data-action="clear-tracker" data-id="${esc(job.id)}">Remove from Tracker</button>` : `<button class="btn ghost" type="button" data-action="dismiss-tracker">Cancel</button>`}
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function trackerBoard() {
+      const columns = TRACKER_COLUMNS.map(([id, label]) => {
+        const jobs = state.jobs.filter((job) => state.tracker[job.id] === id);
+        const cards = jobs.map((job) => `
+          <button class="tcard" type="button" draggable="true" data-drag="${esc(job.id)}" data-action="open-tracker" data-id="${esc(job.id)}">
+            <strong>${esc(job.company || "Untitled")}</strong>
+            <span>${esc(job.title)}</span>
+            <span>${esc(job.age)}</span>
+          </button>`).join("");
+        return `<section class="column" data-drop="${id}">
+          <h2>${label} <span>${jobs.length}</span></h2>
+          ${cards}
+        </section>`;
+      }).join("");
+      const open = state.jobs.find((job) => job.id === state.trackerOpen);
+      let sheet = "";
+      if (state.trackerOpen === "new" || (open && open.handTracked)) sheet = trackerManualForm(open);
+      else if (open) sheet = `<div class="sheet-back" data-action="close-tracker">
+        <div class="sheet" data-action="noop">
+          <h2>${esc(open.title)}</h2>
+          <p class="meta">${esc(open.company)} · ${esc(open.place)} · ${esc(open.source)}</p>
+          <label>Status
+            <select id="tracker-status" data-id="${esc(open.id)}">
+              ${TRACKER_COLUMNS.map(([id, label]) => `<option value="${id}" ${state.tracker[open.id] === id ? "selected" : ""}>${label}</option>`).join("")}
+            </select>
+          </label>
+          <p class="posting">${esc(open.text)}</p>
+          <div class="row-actions"><button class="btn ghost" type="button" data-action="clear-tracker" data-id="${esc(open.id)}">Remove from Tracker</button></div>
+        </div>
+      </div>`;
+      return `<section class="trackerpane span-rest">
+        <div class="tracker-tools"><button type="button" data-action="add-tracker-job">Add job</button></div>
+        <div class="board">${columns}</div>${sheet}</section>`;
+    }
+
+    function letterBlock(job) {
+      const status = state.letterStatus[job.id] || "none";
+      const disabled = hasProfile() ? "" : "disabled";
+      const hint = hasProfile()
+        ? ""
+        : `<p class="proto-note">Save a Profile first. A Cover Letter can use only facts written there.</p>`;
+      let body = "";
+      if (status === "writing") body = `<p class="proto-note">Writing a placeholder letter…</p>`;
+      if (status === "ready") {
+        body = `<div class="letter">${esc(state.letters[job.id])}</div>
+          <p class="proto-note">Placeholder so you can judge where the letter sits. Whether the writing is good enough is a different decision.</p>`;
+      }
+      return `<div class="row-actions">
+          <button class="btn" type="button" data-action="letter" data-id="${esc(job.id)}" ${disabled}>
+            ${status === "ready" ? "Write it again" : "Generate Cover Letter"}
+          </button>
+        </div>${hint}${body}`;
+    }
+
+    function manualFields() {
+      const m = state.manual;
+      let extra = "";
+      if (m.phase === "need-paste") {
+        extra = `<p class="banner">${esc(m.message)}</p>
+          <label class="field"><span>Posting text</span>
+            <textarea id="manual-paste">${esc(m.paste)}</textarea>
+          </label>
+          <button class="btn" type="button" data-action="add-pasted">Add Manual Job</button>`;
+      } else if (m.phase === "preview" && m.preview) {
+        const p = m.preview;
+        extra = `<article class="letter"><strong>${esc(p.title)}</strong> · ${esc(p.company)}
+${esc(p.text)}</article>
+          <p class="proto-note">Preview only. Nothing is saved until you add it. A real read would use the page, not this sample.</p>
+          <button class="btn" type="button" data-action="confirm-manual">Add Manual Job</button>`;
+      } else if (m.message) {
+        extra = `<p class="proto-note">${esc(m.message)}</p>`;
+      }
+      return `<label class="field"><span>Link to the posting</span>
+          <input id="manual-link" type="url" placeholder="https://" value="${esc(m.link)}" />
+        </label>
+        <div class="row-actions">
+          <button class="btn" type="button" data-action="read-link">Read link</button>
+          <button class="btn ghost" type="button" data-action="show-paste">Paste the text instead</button>
+        </div>
+        ${m.phase === "link" && m.showPaste ? `<label class="field"><span>Posting text</span>
+            <textarea id="manual-paste">${esc(m.paste)}</textarea></label>
+            <button class="btn" type="button" data-action="add-pasted">Add Manual Job</button>` : ""}
+        ${extra}`;
+    }
+
+    function profileFields(layout) {
+      const p = state.profile;
+      const dirty = p.draftCv != null || p.draftExtras !== p.savedExtras;
+      const saved = hasProfile()
+        ? `<h3>Saved CV text</h3><article class="letter">${esc(p.savedCv)}</article>
+           <p class="proto-note">This is what Match Scores and Cover Letters may use. The PDF is not kept.</p>`
+        : `<div class="banner">Nothing is saved yet. Until you save, there is no Match Score and no Cover Letter.</div>`;
+      const review = p.draftCv != null
+        ? `<h3>Review this before it replaces the saved CV</h3>
+           <article class="letter">${esc(p.draftCv)}</article>
+           <p class="proto-note">${p.uploadName ? "Simulated read of " + esc(p.uploadName) + ". " : ""}The saved Profile stays as it is until you save.</p>`
+        : "";
+      const paste = p.showPaste
+        ? `<label class="field"><span>Paste CV text. This draft does not replace the saved Profile until you save.</span><textarea id="profile-paste">${esc(p.draftCv || "")}</textarea></label>`
+        : "";
+      const extras = `<label class="field"><span>Extras, optional. Anything the CV leaves out. Saving a CV does not change this unless you edit it.</span>
+          <textarea id="profile-extras">${esc(p.draftExtras)}</textarea></label>`;
+      const controls = `<div class="row-actions">
+          <label class="btn ghost">Upload PDF<input id="profile-file" type="file" accept="application/pdf,.pdf" hidden /></label>
+          <button class="btn ghost" type="button" data-action="toggle-paste">${p.showPaste ? "Hide paste" : "Paste text"}</button>
+          <button class="btn" type="button" data-action="save-profile" ${dirty ? "" : "disabled"}>Save</button>
+          ${p.draftCv != null ? `<button class="btn ghost" type="button" data-action="discard-cv">Discard CV draft</button>` : ""}
+        </div>
+        <p class="proto-note">Prototype sample, not your real CV. PDF text is faked so you can judge the review step.</p>`;
+      if (layout === "split") {
+        return `<div class="wide"><div>${saved}${review}${paste}</div><div>${extras}${controls}</div></div>`;
+      }
+      return `${saved}${review}${paste}${extras}${controls}`;
+    }
+
+    function roleKeys(value) {
+      return String(value).split(",").map((part) => {
+        const p = part.trim().toLowerCase();
+        if (p.includes("full")) return "fullstack";
+        if (p.includes("ml")) return "ml";
+        if (p.includes("software")) return "software";
+        if (p.includes("front")) return "frontend";
+        return p;
+      });
+    }
+
+    function jobPasses(job) {
+      if (job.handTracked) return false;
+      const tags = job.tags || { roles: ["software"], seniority: "mid", language: "English", remote: false, days: 99 };
+      const f = state.filters;
+      for (const chip of f.chips) {
+        if (chip.id === "role" || chip.id === "soft") {
+          const keys = roleKeys(chip.value);
+          if (!keys.some((k) => (tags.roles || []).includes(k))) return false;
+        } else if (chip.id === "lang" && tags.language !== chip.value) return false;
+        else if ((chip.id === "loc" && chip.value === "Amsterdam") || chip.id === "ams") {
+          if (job.place !== "Amsterdam") return false;
+        } else if (chip.id === "sen" && tags.seniority !== "junior") return false;
+      }
+      if (f.quick.amsterdam && job.place !== "Amsterdam") return false;
+      if (f.quick.recent && !(tags.days <= 7)) return false;
+      if (f.quick.remote && !tags.remote) return false;
+      return true;
+    }
+
+    function visibleJobs() {
+      const list = state.jobs.filter(jobPasses);
+      const days = (job) => (job.tags && job.tags.days != null ? job.tags.days : 99);
+      list.sort(state.sort === "posted"
+        ? (a, b) => days(a) - days(b)
+        : (a, b) => (b.score ?? -1) - (a.score ?? -1));
+      return list;
+    }
+
+    function ensureVisibleSelection() {
+      const visible = visibleJobs();
+      if (!visible.length) return;
+      if (!visible.some((j) => j.id === state.selectedId)) state.selectedId = visible[0].id;
+    }
+
+    function filterPanel() {
+      const f = state.filters;
+      const setName = f.activeSet && FILTER_SETS[f.activeSet] ? FILTER_SETS[f.activeSet].name : "Custom";
+      const chips = f.chips.map((chip) => `
+        <button class="chip" type="button" data-action="remove-chip" data-id="${esc(chip.id)}">
+          <span><b>${esc(chip.field)}</b> <i>${esc(chip.op)}</i> ${esc(chip.value)}</span>
+          <i aria-hidden="true">×</i>
+        </button>`).join("");
+      const addMenu = f.adding ? `<div class="addmenu">${ADDABLE_FILTERS.map((chip) => `
+        <button type="button" data-action="add-chip" data-id="${esc(chip.id)}">${esc(chip.field)} ${esc(chip.op)} ${esc(chip.value)}</button>`).join("")}</div>` : "";
+      const setMenu = f.menu ? `<div class="setmenu">${Object.entries(FILTER_SETS).map(([id, set]) => `
+        <button type="button" data-action="apply-set" data-id="${esc(id)}">${esc(set.name)}</button>`).join("")}</div>` : "";
+      const quick = (id, label) =>
+        `<button type="button" data-action="toggle-quick" data-id="${id}" aria-pressed="${f.quick[id] ? "true" : "false"}">${label}</button>`;
+      const saved = Object.entries(FILTER_SETS).map(([id, set]) => `
+        <button type="button" data-action="apply-set" data-id="${id}" ${f.activeSet === id ? 'aria-current="true"' : ""}>${esc(set.name)}</button>`).join("");
+      return `<aside class="filters">
+        <div class="fcard">
+          <div class="fhead">
+            <button class="setname" type="button" data-action="toggle-setmenu">${esc(setName)} ▾</button>
+            <button class="flink" type="button" data-action="clear-filters">Clear</button>
+          </div>
+          ${setMenu}
+          <p class="applied">${f.chips.length} ${f.chips.length === 1 ? "Filter" : "Filters"} applied</p>
+          ${chips || `<p class="proto-note">No Filters. Every Job is shown.</p>`}
+          <button class="flink" type="button" data-action="toggle-add">${f.adding ? "Close" : "+ Add filter"}</button>
+          ${addMenu}
+          <div class="quick">
+            ${quick("remote", "Remote")}
+            ${quick("recent", "Last 7 days")}
+            ${quick("amsterdam", "Amsterdam")}
+          </div>
+        </div>
+        <div class="fcard saved">
+          <h3>Saved Filters</h3>
+          ${saved}
+        </div>
+        <p class="proto-note">Example Filters, so you can judge the layout. Which checks exist is still open.</p>
+      </aside>`;
+    }
+
+    function renderA() {
+      const screen = state.screen;
+      let body = "";
+      if (screen === "jobs") {
+        const cards = state.jobs.map((job) => `
+          <button class="card" type="button" data-action="open" data-id="${esc(job.id)}">
+            <div class="n ${band(hasProfile() ? job.score : null)}">${scoreLabel(job)}</div>
+            <div>
+              <h2>${esc(job.title)}${job.isNew ? `<span class="new">New</span>` : ""}</h2>
+              <p class="meta">${jobMeta(job)}</p>
+              <p class="why">${esc(reasonText(job))}</p>
+            </div>
+          </button>`).join("");
+        body = `<div class="pad">${profileBanner()}
+          ${state.refreshNote ? `<p class="proto-note">${esc(state.refreshNote)}</p>` : ""}
+          <button class="texty" type="button" data-action="goto" data-screen="filters">Filters</button>
+          ${cards}</div>`;
+      } else if (screen === "detail") {
+        const job = selected();
+        body = `<div class="pad detail">
+          <button class="back" type="button" data-action="goto" data-screen="jobs">← Jobs</button>
+          <h2>${esc(job.title)}</h2>
+          <p class="meta">${jobMeta(job)}</p>
+          <p class="n ${band(hasProfile() ? job.score : null)}">${scoreLabel(job)}</p>
+          <p>${esc(reasonText(job))}</p>
+          <p class="bodycopy">${esc(job.text)}</p>
+          ${letterBlock(job)}
+          <div class="row-actions"><button class="btn ghost" type="button" data-action="save-tracker" data-id="${esc(job.id)}">${state.savedToTracker[job.id] ? "Saved to Tracker" : "Save to Tracker"}</button></div>
+        </div>`;
+      } else if (screen === "manual") {
+        body = `<div class="pad"><button class="back" type="button" data-action="goto" data-screen="jobs">← Jobs</button>
+          <h2 style="margin:0.6rem 0">Add a Manual Job</h2>
+          <p class="proto-note">Paste a link. If the link cannot be read, paste the posting text.</p>
+          ${manualFields()}</div>`;
+      } else if (screen === "profile") {
+        body = `<div class="pad"><h2>Profile</h2>
+          <p class="proto-note">One Profile for every Target Role. Upload a PDF or paste text, review it, then save.</p>
+          ${profileFields("stack")}</div>`;
+      } else if (screen === "tracker") {
+        body = stub("Tracker", "The Tracker is prototyped on its own, in Tracker design from my screenshots. Statuses are not decided here.");
+      } else {
+        body = stub("Filters", "Which Filters exist is still open. This button is only here so you can judge where they sit on the Job list.");
+      }
+      const tab = (id, label) =>
+        `<button type="button" data-action="goto" data-screen="${id}" ${screen === id || (id === "jobs" && screen === "detail") ? 'aria-current="page"' : ""}>${label}</button>`;
+      return `<div class="var-a"><div class="phone">
+        <header class="bar"><strong>job-pilot</strong>
+          <div class="tools">
+            <button type="button" data-action="refresh">${state.refresh === "running" ? "Refreshing…" : "Refresh"}</button>
+            <button type="button" data-action="goto" data-screen="manual">Add</button>
+          </div>
+        </header>
+        ${body}
+      </div>
+      <nav class="tabbar">${tab("jobs", "Jobs")}${tab("tracker", "Tracker")}${tab("profile", "Profile")}</nav>
+      </div>`;
+    }
+
+    function renderB() {
+      const screen = state.screen;
+      const onJob = screen === "detail";
+      const navBtn = (id, label) =>
+        `<button type="button" data-action="goto" data-screen="${id}" ${screen === id || (id === "jobs" && onJob) ? 'aria-current="page"' : ""}>${label}</button>`;
+      const backToJobs = `<button class="mini" type="button" data-action="goto" data-screen="jobs">← Jobs</button>`;
+
+      let main = "";
+      if (screen === "profile") {
+        main = `<section class="detailpane span-rest"><h2>Profile</h2>
+          <p class="proto-note">One Profile for every Target Role. The saved CV text is the only copy.</p>
+          ${profileFields("split")}</section>`;
+      } else if (screen === "tracker") {
+        main = trackerBoard();
+      } else if (screen === "detail") {
+        const job = state.jobs.find((j) => j.id === state.selectedId) || selected();
+        main = `<section class="detailpane span-rest jobpage"><div class="jobbody">
+            ${backToJobs}
+            <h2>${esc(job.title)}</h2>
+            <p class="meta">${jobMeta(job)}</p>
+            <div class="scoreline"><span class="n ${band(hasProfile() ? job.score : null)}">${scoreLabel(job)}</span>
+              <span>${esc(reasonText(job))}</span></div>
+            <p>${esc(job.text)}</p>
+            ${letterBlock(job)}
+            <div class="row-actions">${jobMarkActions(job)}</div>
+          </div></section>`;
+      } else if (screen === "manual") {
+        main = `<section class="detailpane span-rest jobpage"><div class="jobbody">
+            ${backToJobs}
+            <h2>Add a Manual Job</h2>
+            <p class="proto-note">Paste a link. LinkedIn and Indeed links ask you to paste the posting text.</p>
+            ${manualFields()}
+          </div></section>`;
+      } else {
+        ensureVisibleSelection();
+        const shown = visibleJobs();
+        const rows = shown.map((job) => `
+          <button class="row" type="button" data-action="open" data-id="${esc(job.id)}" ${job.id === state.selectedId ? 'aria-current="true"' : ""}>
+            <h2>${esc(job.title)}${job.isNew ? " · new" : ""}</h2>
+            <p class="meta">${esc(job.company)} · ${esc(job.place)} · ${esc(job.source)} · ${esc(job.age)}</p>
+          </button>`).join("");
+        main = `<section class="listpane has-filters">
+            ${filterPanel()}
+            <div class="jobcol">
+              <div class="listhead">
+                <strong>${shown.length} Jobs</strong>
+                <div class="tools">
+                  <div class="sort">
+                    <button type="button" data-action="toggle-sort" aria-expanded="${state.sortOpen ? "true" : "false"}">Sort</button>
+                    ${state.sortOpen ? `<div class="sortmenu">
+                      <button type="button" data-action="set-sort" data-id="posted" ${state.sort === "posted" ? 'aria-current="true"' : ""}>Posted date</button>
+                    </div>` : ""}
+                  </div>
+                  <button type="button" data-action="refresh">${state.refresh === "running" ? "Refreshing…" : "Refresh"}</button>
+                  <button type="button" data-action="goto" data-screen="manual">Manual Job</button>
+                </div>
+              </div>
+              <div class="rows">
+                ${state.refreshNote ? `<p class="proto-note" style="padding:0.4rem 0.75rem">${esc(state.refreshNote)}</p>` : ""}
+                ${profileBanner()}
+                ${rows || `<p class="empty">No Jobs pass these Filters.</p>`}
+              </div>
+            </div>
+          </section>`;
+      }
+
+      return `<div class="var-b"><div class="desk">
+        <nav class="side">
+          <div class="brand">job-pilot</div>
+          ${navBtn("jobs", "Jobs")}
+          ${navBtn("profile", "Profile")}
+          ${navBtn("tracker", "Tracker")}
+        </nav>
+        ${main}
+      </div></div>`;
+    }
+
+    function renderC() {
+      const screen = state.screen;
+      const tools = `
+        <div class="tools">
+          <button type="button" data-action="refresh">${state.refresh === "running" ? "Refreshing…" : "Refresh"}</button>
+          <button type="button" data-action="goto" data-screen="manual">Manual Job</button>
+          <button type="button" data-action="goto" data-screen="profile">Profile</button>
+          <button type="button" data-action="goto" data-screen="tracker">Tracker</button>
+          <button type="button" data-action="goto" data-screen="filters">Filters</button>
+        </div>`;
+      const top = `<div class="top"><strong>job-pilot</strong>${tools}</div>`;
+
+      if (screen === "profile") {
+        return `<div class="var-c">${top}<div class="stage" style="grid-template-columns:1fr"><div>
+          <button class="back" type="button" data-action="goto" data-screen="jobs">← Back to the queue</button>
+          <h2 style="font-size:2rem;margin:0.6rem 0">Profile</h2>
+          <p class="proto-note">One column, like the decision screen. Review the CV text, then save. Extras sit underneath and are not wiped by a new CV.</p>
+          ${profileFields("stack")}</div></div></div>`;
+      }
+      if (screen === "manual") {
+        return `<div class="var-c">${top}<div class="stage" style="grid-template-columns:1fr"><div class="quiet">
+          <button class="back" type="button" data-action="goto" data-screen="jobs">← Back to the queue</button>
+          <h2 style="font-size:2rem;margin:0.6rem 0">Add a Manual Job</h2>
+          <p>The queue waits. Paste a link, or the posting text when the link cannot be read.</p>
+          ${manualFields()}</div></div></div>`;
+      }
+      if (screen === "tracker") {
+        return `<div class="var-c">${top}<div class="stage" style="grid-template-columns:1fr">${stub("Tracker", "The Tracker is prototyped on its own, in Tracker design from my screenshots. Saving a Job here only marks it in this prototype's state.")}</div></div>`;
+      }
+      if (screen === "filters") {
+        return `<div class="var-c">${top}<div class="stage" style="grid-template-columns:1fr">${stub("Filters", "Which Filters exist is still open. Here they are a utility link, off the decision itself.")}</div></div>`;
+      }
+
+      const film = state.jobs.map((job, i) =>
+        `<button type="button" data-action="jump" data-index="${i}" ${i === indexOfSelected() ? 'aria-current="true"' : ""} class="${band(hasProfile() ? job.score : null)}">${scoreLabel(job)}</button>`
+      ).join("");
+      const job = selected();
+      const n = indexOfSelected() + 1;
+      const letterStatus = state.letterStatus[job.id] || "none";
+      const letterReady = letterStatus === "ready";
+      const hero = letterStatus === "writing"
+        ? `<p class="eyebrow">${esc(job.company)}</p><h1>Writing a placeholder letter…</h1>`
+        : letterReady
+        ? `<p class="eyebrow">Cover Letter · ${esc(job.company)}</p>
+           <div class="letter">${esc(state.letters[job.id])}</div>
+           <p class="proto-note">Placeholder so you can judge the screen. Letter quality is a different decision.</p>
+           <div class="actions"><button class="btn ghost" type="button" data-action="clear-letter" data-id="${esc(job.id)}">Back to the Job</button></div>`
+        : `<p class="eyebrow">${esc(job.company)} · ${esc(job.source)} · ${n} of ${state.jobs.length}</p>
+           <p class="n ${band(hasProfile() ? job.score : null)}">${scoreLabel(job)}</p>
+           <h1>${esc(reasonText(job))}</h1>
+           <p class="jobtitle"><strong>${esc(job.title)}</strong> · ${esc(job.place)} · ${esc(job.age)}${job.isNew ? " · new" : ""}</p>
+           <p class="quiet">${esc(job.text)}</p>
+           <div class="actions">
+             <button class="btn" type="button" data-action="letter" data-id="${esc(job.id)}" ${hasProfile() ? "" : "disabled"}>Generate Cover Letter</button>
+             <button class="btn ghost" type="button" data-action="save-tracker" data-id="${esc(job.id)}">${state.savedToTracker[job.id] ? "Saved" : "Save"}</button>
+             <button class="btn ghost" type="button" data-action="next">Next Job</button>
+           </div>
+           ${hasProfile() ? "" : `<p class="proto-note">Save a Profile before a Cover Letter can be written.</p>`}`;
+
+      return `<div class="var-c">${top}
+        ${state.refreshNote ? `<p class="proto-note" style="width:min(52rem,calc(100% - 2rem));margin:0 auto 0.6rem">${esc(state.refreshNote)}</p>` : ""}
+        ${profileBanner() ? `<div style="width:min(52rem,calc(100% - 2rem));margin:0 auto 0.8rem">${profileBanner()}</div>` : ""}
+        <div class="stage">
+          <div class="film" aria-label="Match Scores in this queue">${film}</div>
+          <article class="hero">${hero}</article>
+        </div>
+      </div>`;
+    }
+
+    function stub(title, copy) {
+      return `<div class="stub"><button class="back" type="button" data-action="goto" data-screen="jobs">← Jobs</button>
+        <h2>${esc(title)}</h2><p>${esc(copy)}</p></div>`;
+    }
+
+    function indexOfSelected() {
+      const i = state.jobs.findIndex((j) => j.id === state.selectedId);
+      return i < 0 ? 0 : i;
+    }
+
+    function openJob(id) {
+      state.selectedId = id;
+      const job = state.jobs.find((j) => j.id === id);
+      if (job) job.isNew = false;
+      state.screen = state.variant === "C" ? "jobs" : "detail";
+    }
+
+    function placeholderLetter(job) {
+      return `Dear ${job.company} team,
+
+I am applying for the ${job.title} role. I build banking web interfaces with Vue, Nuxt, and TypeScript, and I have integrated sign-in with Microsoft Entra ID and MSAL on Azure.
+
+That is the overlap I can point at from my Profile. I have not added any tool or employer that is not written there.
+
+Bahar Arabzade
+
+(Prototype placeholder. Not a model call.)`;
+    }
+
+    function readLink() {
+      const link = state.manual.link.trim();
+      if (!link) {
+        state.manual.message = "Add a link first, or paste the posting text.";
+        state.manual.phase = "link";
+        return;
+      }
+      let host = link;
+      try { host = new URL(link).hostname; } catch (e) { /* keep raw */ }
+      const blocked = /linkedin|indeed/i.test(link);
+      if (blocked) {
+        state.manual.phase = "need-paste";
+        state.manual.message = "LinkedIn and Indeed links are not read from here. Paste the posting text instead.";
+        return;
+      }
+      state.manual.phase = "preview";
+      state.manual.message = "";
+      state.manual.preview = {
+        title: "Software Engineer",
+        company: host.replace(/^www\./, ""),
+        text: "Sample text standing in for a page read. A real Manual Job would take the posting from this link, then ask you to confirm before it is added.",
+      };
+    }
+
+    function addJob(partial) {
+      const job = {
+        id: "m" + Date.now(),
+        title: partial.title || "Untitled Job",
+        company: partial.company || "Unknown company",
+        place: partial.place || "Netherlands",
+        source: "Manual",
+        age: "just now",
+        score: hasProfile() ? 70 : null,
+        reason: "Added by hand from a link or pasted text. This Match Score is a stand-in, not a model call. It uses only the saved Profile.",
+        text: partial.text || state.manual.paste || "No posting text was stored.",
+        tags: { roles: ["frontend"], seniority: "mid", language: "English", remote: false, days: 0 },
+        isNew: true,
+      };
+      state.jobs.unshift(job);
+      state.selectedId = job.id;
+      state.manual = { link: "", paste: "", phase: "link", preview: null, message: "", showPaste: false };
+      state.screen = "detail";
+      if (state.variant === "C") state.screen = "jobs";
+      if (state.variant === "B") state.screen = "detail";
+    }
+
+    function saveProfile() {
+      const p = state.profile;
+      if (p.draftCv != null) p.savedCv = p.draftCv.trim();
+      p.savedExtras = p.draftExtras;
+      p.draftCv = null;
+      p.showPaste = false;
+      p.uploadName = "";
+      if (p.savedCv === "") p.savedCv = null;
+    }
+
+    function refresh() {
+      if (state.refresh === "running") return;
+      state.refresh = "running";
+      state.refreshNote = "Refreshing LinkedIn, Indeed, and jobs-in.nl…";
+      render();
+      setTimeout(() => {
+        state.jobs.unshift({
+          id: "n" + Date.now(),
+          title: "Junior Frontend Engineer",
+          company: "Miro",
+          place: "Amsterdam",
+          source: "Indeed",
+          age: "just now",
+          score: 77,
+          reason: "The junior frontend title fits the Profile's Vue and TypeScript work. Miro's stack in this sample is not something your Profile names, so the match stays short of the top of the list.",
+          text: "Build editor UI for new users. TypeScript, a design system, and an English team in Amsterdam. Junior-friendly is stated in the posting.",
+          tags: { roles: ["frontend"], seniority: "junior", language: "English", remote: false, days: 0 },
+          isNew: true,
+        });
+        state.refresh = "idle";
+        state.refreshNote = "1 new Job from Indeed.";
+        render();
+      }, 700);
+    }
+
+    function writeLetter(id) {
+      if (!hasProfile()) return;
+      if (state.letterStatus[id] === "writing") return;
+      const job = state.jobs.find((j) => j.id === id);
+      if (!job) return;
+      state.letterStatus[id] = "writing";
+      render();
+      setTimeout(() => {
+        state.letters[id] = placeholderLetter(job);
+        state.letterStatus[id] = "ready";
+        render();
+      }, 600);
+    }
+
+    app.addEventListener("click", (e) => {
+      if (suppressClick) { suppressClick = false; return; }
+      const el = e.target.closest("[data-action]");
+      if (!el || !app.contains(el)) return;
+      const action = el.dataset.action;
+      const id = el.dataset.id;
+      if (action !== "toggle-sort" && action !== "set-sort") state.sortOpen = false;
+      if (action === "goto") state.screen = el.dataset.screen;
+      else if (action === "open") openJob(id);
+      else if (action === "refresh") { refresh(); return; }
+      else if (action === "letter") { writeLetter(id); return; }
+      else if (action === "clear-letter") state.letterStatus[id] = "none";
+      else if (action === "save-tracker") state.savedToTracker[id] = !state.savedToTracker[id];
+      else if (action === "mark-job") {
+        setTracker(id, state.tracker[id] === el.dataset.mark ? "" : el.dataset.mark);
+      } else if (action === "open-tracker") {
+        state.trackerOpen = id;
+        state.selectedId = id;
+        state.trackerDraft = null;
+        state.trackerNote = "";
+      } else if (action === "add-tracker-job") {
+        state.trackerOpen = "new";
+        state.trackerDraft = null;
+        state.trackerNote = "";
+      } else if (action === "dismiss-tracker") {
+        state.trackerOpen = "";
+        state.trackerDraft = null;
+        state.trackerNote = "";
+      } else if (action === "close-tracker") {
+        if (e.target.closest(".sheet")) return;
+        state.trackerOpen = "";
+        state.trackerDraft = null;
+        state.trackerNote = "";
+      } else if (action === "save-tracker-job") {
+        const values = trackerFormValues();
+        state.trackerDraft = values;
+        if (!values.company && !values.title) {
+          state.trackerNote = "Add a company or a job title.";
+        } else if (state.trackerOpen === "new") {
+          const job = {
+            id: "t" + Date.now(),
+            handTracked: true,
+            title: values.title || "Untitled Job",
+            company: values.company || "Unknown company",
+            place: values.place,
+            salary: values.salary,
+            url: values.url,
+            source: "Manual",
+            age: "just now",
+            text: values.text.trim(),
+            score: null,
+            reason: "",
+            tags: { roles: [], seniority: "", language: "", remote: false, days: 0 },
+          };
+          state.jobs.unshift(job);
+          setTracker(job.id, values.status);
+          state.trackerOpen = "";
+          state.trackerDraft = null;
+          state.trackerNote = "";
+        } else {
+          const job = state.jobs.find((item) => item.id === id);
+          if (job) {
+            job.title = values.title || "Untitled Job";
+            job.company = values.company || "Unknown company";
+            job.place = values.place;
+            job.salary = values.salary;
+            job.url = values.url;
+            job.text = values.text.trim();
+            setTracker(job.id, values.status);
+          }
+          state.trackerOpen = "";
+          state.trackerDraft = null;
+          state.trackerNote = "";
+        }
+      } else if (action === "clear-tracker") {
+        const job = state.jobs.find((item) => item.id === id);
+        setTracker(id, "");
+        if (job && job.handTracked) state.jobs = state.jobs.filter((item) => item.id !== id);
+        state.trackerOpen = "";
+        state.trackerDraft = null;
+        state.trackerNote = "";
+      } else if (action === "noop") return;
+      else if (action === "next") {
+        const i = (indexOfSelected() + 1) % state.jobs.length;
+        state.selectedId = state.jobs[i].id;
+        state.jobs[i].isNew = false;
+      } else if (action === "jump") {
+        const i = Number(el.dataset.index);
+        state.selectedId = state.jobs[i].id;
+        state.jobs[i].isNew = false;
+      } else if (action === "read-link") readLink();
+      else if (action === "show-paste" || action === "toggle-paste") {
+        if (action === "show-paste") state.manual.showPaste = !state.manual.showPaste;
+        else state.profile.showPaste = !state.profile.showPaste;
+      } else if (action === "add-pasted") {
+        if (!state.manual.paste.trim()) {
+          state.manual.message = "Paste the posting text before adding this Job.";
+        } else {
+          addJob({
+            title: "Pasted Job",
+            company: "From pasted text",
+            text: state.manual.paste.trim(),
+          });
+        }
+      } else if (action === "confirm-manual") {
+        addJob({
+          title: state.manual.preview.title,
+          company: state.manual.preview.company,
+          text: state.manual.preview.text,
+        });
+      }       else if (action === "save-profile") saveProfile();
+      else if (action === "remove-chip") {
+        state.filters.chips = state.filters.chips.filter((c) => c.id !== id);
+        state.filters.activeSet = "";
+      } else if (action === "clear-filters") {
+        state.filters.chips = [];
+        state.filters.quick = { amsterdam: false, recent: false, remote: false };
+        state.filters.activeSet = "";
+        state.filters.adding = false;
+      } else if (action === "toggle-quick") {
+        state.filters.quick[id] = !state.filters.quick[id];
+      } else if (action === "apply-set") {
+        const set = FILTER_SETS[id];
+        if (set) {
+          state.filters.activeSet = id;
+          state.filters.chips = set.chips.map((c) => ({ ...c }));
+          state.filters.quick = { amsterdam: false, recent: false, remote: false };
+          state.filters.adding = false;
+          state.filters.menu = false;
+        }
+      } else if (action === "toggle-add") state.filters.adding = !state.filters.adding;
+      else if (action === "toggle-sort") state.sortOpen = !state.sortOpen;
+      else if (action === "set-sort") {
+        state.sort = id === "posted" ? "posted" : "score";
+        state.sortOpen = false;
+      } else if (action === "toggle-setmenu") state.filters.menu = !state.filters.menu;
+      else if (action === "add-chip") {
+        const chip = ADDABLE_FILTERS.find((c) => c.id === id);
+        if (chip && !state.filters.chips.some((c) => c.id === chip.id)) {
+          state.filters.chips = state.filters.chips.concat({ ...chip });
+          state.filters.activeSet = "";
+        }
+        state.filters.adding = false;
+      } else if (action === "discard-cv") {
+        state.profile.draftCv = null;
+        state.profile.uploadName = "";
+      }
+      render();
+    });
+
+    app.addEventListener("input", (e) => {
+      const el = e.target;
+      if (el.id === "tracker-url") {
+        const link = document.getElementById("tracker-open-link");
+        const url = el.value.trim();
+        const openable = /^https?:\/\//i.test(url);
+        if (link) {
+          link.href = openable ? url : "#";
+          link.hidden = !openable;
+        }
+        return;
+      }
+      if (el.id === "manual-link") state.manual.link = el.value;
+      else if (el.id === "manual-paste") state.manual.paste = el.value;
+      else if (el.id === "profile-paste") state.profile.draftCv = el.value;
+      else if (el.id === "profile-extras") state.profile.draftExtras = el.value;
+      else return;
+      const save = app.querySelector("[data-action='save-profile']");
+      if (save) {
+        const dirty = state.profile.draftCv != null || state.profile.draftExtras !== state.profile.savedExtras;
+        save.disabled = !dirty;
+      }
+      document.getElementById("proto-state").textContent = stateText();
+    });
+
+    let suppressClick = false;
+    let suppressTimer = 0;
+    function armSuppress() {
+      suppressClick = true;
+      clearTimeout(suppressTimer);
+      suppressTimer = setTimeout(() => { suppressClick = false; }, 80);
+    }
+    app.addEventListener("dragstart", (e) => {
+      const card = e.target.closest("[data-drag]");
+      if (!card) return;
+      armSuppress();
+      card.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", card.dataset.drag);
+    });
+    app.addEventListener("dragend", () => {
+      app.querySelectorAll(".column.over, .tcard.dragging").forEach((el) => el.classList.remove("over", "dragging"));
+    });
+    app.addEventListener("dragover", (e) => {
+      const col = e.target.closest("[data-drop]");
+      if (!col) return;
+      e.preventDefault();
+      app.querySelectorAll(".column.over").forEach((el) => { if (el !== col) el.classList.remove("over"); });
+      col.classList.add("over");
+    });
+    app.addEventListener("drop", (e) => {
+      const col = e.target.closest("[data-drop]");
+      if (!col) return;
+      e.preventDefault();
+      const id = e.dataTransfer.getData("text/plain");
+      if (id) setTracker(id, col.dataset.drop);
+      armSuppress();
+      render();
+    });
+
+    app.addEventListener("change", (e) => {
+      if (e.target.id === "tracker-status") {
+        setTracker(e.target.dataset.id, e.target.value);
+        render();
+        return;
+      }
+      if (e.target.id !== "profile-file") return;
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      state.profile.uploadName = file.name;
+      state.profile.draftCv = `Extracted from ${file.name} (simulated).\n\n${SAMPLE_CV}\n\nA new line a real PDF read might add: shipped the account settings flow.`;
+      state.profile.showPaste = false;
+      render();
+    });
+
+    function setVariant(id) {
+      state.variant = id;
+      const url = new URL(location.href);
+      url.searchParams.set("variant", id);
+      history.replaceState(null, "", url);
+      if (id === "C") state.screen = state.screen === "detail" ? "jobs" : state.screen;
+      render();
+    }
+
+    function cycle(step) {
+      const i = VARIANTS.findIndex((v) => v.id === state.variant);
+      const next = VARIANTS[(i + step + VARIANTS.length) % VARIANTS.length];
+      setVariant(next.id);
+    }
+
+    document.getElementById("toggle-profile").addEventListener("click", () => {
+      if (hasProfile()) state.profile.savedCv = null;
+      else state.profile.savedCv = SAMPLE_CV;
+      render();
+    });
+    document.getElementById("prev").addEventListener("click", () => cycle(-1));
+    document.getElementById("next").addEventListener("click", () => cycle(1));
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const t = e.target;
+      if (t && t.closest && t.closest("input, textarea, [contenteditable]")) return;
+      e.preventDefault();
+      cycle(e.key === "ArrowRight" ? 1 : -1);
+    });
+
+    const initial = new URLSearchParams(location.search).get("variant");
+    state.variant = ["A", "B", "C"].includes(initial) ? initial : "A";
+    if (!initial) {
+      const url = new URL(location.href);
+      url.searchParams.set("variant", state.variant);
+      history.replaceState(null, "", url);
+    }
+    state.profile.draftExtras = state.profile.savedExtras;
+    render();
+  </script>
+</body>
+</html>

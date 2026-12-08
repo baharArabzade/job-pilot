@@ -1,0 +1,41 @@
+/** A Job as the main page lists it. postedAt is a calendar day, YYYY-MM-DD. */
+export type Job = {
+  id: string
+  title: string
+  company: string
+  location: string | null
+  url: string
+  source: string
+  description: string
+  postedAt: string | null
+}
+
+export async function fetchJobs(): Promise<Job[]> {
+  const response = await fetch('/api/jobs')
+  if (!response.ok) {
+    throw new Error('Could not load Jobs')
+  }
+  const body = (await response.json()) as { jobs: Job[] }
+  return body.jobs
+}
+
+export function jobMeta(job: Job): string {
+  return [job.company, job.location, job.source, ageLabel(job.postedAt)].filter(Boolean).join(' · ')
+}
+
+/** Whole calendar days from the posted day to today, in this machine's local date. */
+export function daysSincePosted(postedAt: string | null, now = new Date()): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(postedAt ?? '')
+  if (!match) return null
+  const posted = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.round((today - posted) / 86_400_000)
+}
+
+function ageLabel(postedAt: string | null): string | null {
+  const days = daysSincePosted(postedAt)
+  if (days == null) return null
+  if (days <= 0) return 'today'
+  if (days < 14) return `${days}d ago`
+  return `${Math.round(days / 7)}w ago`
+}

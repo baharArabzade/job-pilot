@@ -21,8 +21,8 @@ A kind of role the user is looking for: software engineer, frontend, full-stack,
 _Avoid_: Job type, category
 
 **Profile**:
-The user's background used for matching and **Cover Letters**: their CV plus extras such as notable projects.
-_Avoid_: Resume data, user info
+The user's one background for every **Target Role**: CV text, plus free-text extras when the CV leaves something out. It is the only source of facts for a **Match Score** or **Cover Letter**; location, seniority, language, and **Target Role** are **Filters** instead.
+_Avoid_: Resume data, user info, preferences
 
 **Filter**:
 A hard rule a **Job** must pass to be shown, such as location, seniority, language, or **Target Role**.

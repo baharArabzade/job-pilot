@@ -1,0 +1,15 @@
+{
+  "name": "job-pilot",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev -w job-pilot-api\" \"npm run dev -w job-pilot-web\"",
+    "test": "npm run test -w job-pilot-api && npm run test -w job-pilot-web",
+    "typecheck": "npm run typecheck -w job-pilot-api && npm run typecheck -w job-pilot-web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
