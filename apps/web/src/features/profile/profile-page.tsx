@@ -12,6 +12,7 @@ import { CvRow } from './cv-row.tsx'
 import { currentVersionOf, defaultVersionOf, fetchProfile, pdfFile, type Profile } from './profile.ts'
 import { RoleModal } from './role-modal.tsx'
 import { NotOnMyCvCard } from './not-on-my-cv-card.tsx'
+import { RenameRoleForm } from './rename-role-form.tsx'
 import { RoleRow } from './role-row.tsx'
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; profile: Profile }
@@ -23,6 +24,7 @@ type ModalState =
   | { kind: 'preview-cv'; cvId: string }
   | { kind: 'add-cv'; roleName: string | null }
   | { kind: 'add-role' }
+  | { kind: 'rename-role'; roleId: string }
   | { kind: 'delete-role'; roleId: string }
   | null
 
@@ -66,6 +68,7 @@ export function ProfilePage() {
   }
 
   const openRole = modal?.kind === 'role' ? roleById(modal.roleId) : undefined
+  const roleToRename = modal?.kind === 'rename-role' ? roleById(modal.roleId) : undefined
   const roleToDelete = modal?.kind === 'delete-role' ? roleById(modal.roleId) : undefined
 
   // "Preview the default CV" and a CV's own Preview open the same bare PDF modal.
@@ -97,6 +100,7 @@ export function ProfilePage() {
             onOpen={() => setModal({ kind: 'role', roleId: role.id })}
             onPreviewDefault={() => setModal({ kind: 'preview-default', roleId: role.id })}
             onAddCv={() => setModal({ kind: 'add-cv', roleName: role.name })}
+            onRename={() => setModal({ kind: 'rename-role', roleId: role.id })}
             onDelete={() => setModal({ kind: 'delete-role', roleId: role.id })}
           />
         ))}
@@ -143,6 +147,12 @@ export function ProfilePage() {
       {bare?.version && (
         <Modal bare label={bare.label} onClose={closeModal}>
           <PdfPreview file={pdfFile(bare.version)} />
+        </Modal>
+      )}
+
+      {roleToRename && (
+        <Modal size="sm" title="Rename Target Role" onClose={closeModal}>
+          <RenameRoleForm role={roleToRename} onSaved={saved} />
         </Modal>
       )}
 

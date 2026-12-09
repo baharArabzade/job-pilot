@@ -64,6 +64,15 @@ export function addRole(name: string): Promise<Profile> {
   return requestProfile('/api/target-roles', jsonRequest('POST', { name }), 'The Target Role could not be added.')
 }
 
+/** Changes a Target Role's name. Its CVs and Default CV stay. Throws with the API's own message when it refuses. */
+export function renameRole(roleId: string, name: string): Promise<Profile> {
+  return requestProfile(
+    `/api/target-roles/${encodeURIComponent(roleId)}`,
+    jsonRequest('PATCH', { name }),
+    'The Target Role could not be renamed.',
+  )
+}
+
 /** Deletes a Target Role. Its CVs stay. */
 export function deleteRole(roleId: string): Promise<Profile> {
   return requestProfile(

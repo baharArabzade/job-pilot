@@ -371,3 +371,68 @@ test('a request without text is refused', async () => {
   expect(response.status).toBe(400)
   expect(((await response.json()) as { error: string }).error).toBe('Send the text as { "text": "…" }.')
 })
+
+// ---- Renaming a Target Role ----
+
+async function renameRole(app: ReturnType<typeof freshApp>, roleId: string, name: unknown) {
+  return app.request(`/api/target-roles/${roleId}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+}
+
+test('renaming a Target Role keeps its CVs and its Default CV, and survives a refresh', async () => {
+  const app = freshApp()
+  await addCv(app, { name: 'Frontend CV', roles: ['Frontend'] })
+  await addCv(app, { name: 'ML CV', roles: ['Frontend'] })
+  const before = (await profile(freshApp())).targetRoles[0]!
+
+  const response = await renameRole(freshApp(), before.id, '  Frontend   Engineer ')
+  expect(response.status).toBe(200)
+  expect(((await response.json()) as ProfileBody).targetRoles[0]!.name).toBe('Frontend Engineer')
+
+  const after = (await profile(freshApp())).targetRoles[0]!
+  expect(after).toEqual({ ...before, name: 'Frontend Engineer' })
+})
+
+test('a role can be renamed to a different spelling of its own name', async () => {
+  const app = freshApp()
+  await app.request('/api/target-roles', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name: 'frontend' }),
+  })
+  const role = (await profile(freshApp())).targetRoles[0]!
+
+  expect((await renameRole(freshApp(), role.id, 'Frontend')).status).toBe(200)
+  expect((await profile(freshApp())).targetRoles[0]!.name).toBe('Frontend')
+})
+
+test('renaming to the name of another role is refused, in any case, and nothing changes', async () => {
+  const app = freshApp()
+  await addCv(app, { name: 'A', roles: ['Frontend', 'Backend'] })
+  const [frontend] = (await profile(freshApp())).targetRoles
+
+  const response = await renameRole(freshApp(), frontend!.id, 'backend')
+  expect(response.status).toBe(400)
+  expect(((await response.json()) as { error: string }).error).toBe('"backend" is already a Target Role.')
+  expect((await profile(freshApp())).targetRoles.map((role) => role.name)).toEqual(['Frontend', 'Backend'])
+})
+
+test('a blank name, a missing name and an unknown role are refused with a message', async () => {
+  const app = freshApp()
+  await addCv(app, { name: 'A', roles: ['Frontend'] })
+  const role = (await profile(freshApp())).targetRoles[0]!
+
+  const blank = await renameRole(freshApp(), role.id, '   ')
+  expect(blank.status).toBe(400)
+  expect(((await blank.json()) as { error: string }).error).toBe('Give the Target Role a name.')
+
+  expect((await renameRole(freshApp(), role.id, 42)).status).toBe(400)
+
+  const unknown = await renameRole(freshApp(), 'nope', 'Whatever')
+  expect(unknown.status).toBe(404)
+  expect(((await unknown.json()) as { error: string }).error).toBe('That Target Role was not found.')
+  expect((await profile(freshApp())).targetRoles[0]!.name).toBe('Frontend')
+})

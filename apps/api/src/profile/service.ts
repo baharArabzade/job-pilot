@@ -76,6 +76,16 @@ export function createProfileService(repository: ProfileRepository, store: PdfSt
       return created ? { ok: true } : { ok: false, error: `"${name}" is already a Target Role.` }
     },
 
+    /** Same name rules as adding a role. Only the name changes: CVs and the Default CV stay. */
+    async renameRole(roleId: string, rawName: string): Promise<AddCvResult & { notFound?: boolean }> {
+      const name = cleanRoleNames([rawName])[0]
+      if (!name) return { ok: false, error: 'Give the Target Role a name.' }
+      const outcome = await repository.renameRole(roleId, name)
+      if (outcome === 'taken') return { ok: false, error: `"${name}" is already a Target Role.` }
+      if (outcome === 'not-found') return { ok: false, error: 'That Target Role was not found.', notFound: true }
+      return { ok: true }
+    },
+
     async deleteRole(roleId: string): Promise<AddCvResult> {
       const deleted = await repository.deleteRole(roleId)
       return deleted ? { ok: true } : { ok: false, error: 'That Target Role was not found.' }

@@ -125,6 +125,17 @@ export class PostgresProfileRepository implements ProfileRepository {
     return result.rowCount === 1
   }
 
+  async renameRole(roleId: string, name: string): Promise<'renamed' | 'not-found' | 'taken'> {
+    try {
+      const result = await this.pool.query('UPDATE target_roles SET name = $2 WHERE id = $1', [roleId, name])
+      return result.rowCount === 1 ? 'renamed' : 'not-found'
+    } catch (error) {
+      // 23505 = unique violation: the lower(name) index says another role has this name.
+      if ((error as { code?: string }).code === '23505') return 'taken'
+      throw error
+    }
+  }
+
   async deleteRole(roleId: string): Promise<boolean> {
     // cv_target_roles rows go with the role (ON DELETE CASCADE); the CVs are untouched.
     const result = await this.pool.query('DELETE FROM target_roles WHERE id = $1', [roleId])

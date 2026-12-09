@@ -51,6 +51,14 @@ export function profileRoutes(profile: ProfileService) {
     return c.json(await profile.getProfile(), 201)
   })
 
+  // Changes the role's name only. The CVs on it and its Default CV stay as they are.
+  app.patch('/api/target-roles/:roleId', async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { name?: unknown } | null
+    const result = await profile.renameRole(c.req.param('roleId'), typeof body?.name === 'string' ? body.name : '')
+    if (!result.ok) return c.json({ error: result.error }, result.notFound ? 404 : 400)
+    return c.json(await profile.getProfile())
+  })
+
   // Removes the role only. The CVs that were on it stay in the Profile.
   app.delete('/api/target-roles/:roleId', async (c) => {
     const result = await profile.deleteRole(c.req.param('roleId'))

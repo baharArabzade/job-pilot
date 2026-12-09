@@ -368,3 +368,55 @@ test('the "Not on my CV" box is there before the first CV', async () => {
   render(<ProfilePage />)
   expect(await screen.findByLabelText('Not on my CV text')).toHaveValue('')
 })
+
+test('renaming a Target Role opens a small form with the current name, and saving shows the new name', async () => {
+  const after: Profile = {
+    ...profile,
+    targetRoles: [{ ...profile.targetRoles[0]!, name: 'Senior Frontend Engineer' }, profile.targetRoles[1]!],
+  }
+  const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => ({
+    ok: true,
+    json: async () => (init?.method === 'PATCH' ? after : profile),
+  }))
+  vi.stubGlobal('fetch', fetchMock)
+  render(<ProfilePage />)
+
+  const row = (await screen.findByRole('heading', { name: 'Frontend Engineer' })).closest('.ds-row') as HTMLElement
+  fireEvent.click(within(row).getByRole('button', { name: 'Rename the Target Role Frontend Engineer' }))
+
+  const dialog = screen.getByRole('dialog', { name: 'Rename Target Role' })
+  const input = within(dialog).getByLabelText('Role name')
+  expect(input).toHaveValue('Frontend Engineer')
+  // Nothing to save until the name changes.
+  expect(within(dialog).getByRole('button', { name: 'Save name' })).toBeDisabled()
+
+  fireEvent.change(input, { target: { value: 'Senior Frontend Engineer' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save name' }))
+
+  expect(await screen.findByRole('heading', { name: 'Senior Frontend Engineer' })).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')
+  expect(patch?.[0]).toBe('/api/target-roles/r-fe')
+  expect(patch?.[1]?.body).toBe('{"name":"Senior Frontend Engineer"}')
+})
+
+test('the API\'s message is shown when the new name is taken, and the form stays open', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === 'PATCH'
+        ? { ok: false, json: async () => ({ error: '"ML Engineer" is already a Target Role.' }) }
+        : { ok: true, json: async () => profile },
+    ),
+  )
+  render(<ProfilePage />)
+
+  const row = (await screen.findByRole('heading', { name: 'Frontend Engineer' })).closest('.ds-row') as HTMLElement
+  fireEvent.click(within(row).getByRole('button', { name: 'Rename the Target Role Frontend Engineer' }))
+  const dialog = screen.getByRole('dialog', { name: 'Rename Target Role' })
+  fireEvent.change(within(dialog).getByLabelText('Role name'), { target: { value: 'ML Engineer' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save name' }))
+
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('already a Target Role')
+  expect(within(dialog).getByLabelText('Role name')).toHaveValue('ML Engineer')
+})

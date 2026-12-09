@@ -23,6 +23,11 @@ export interface ProfileRepository {
   setDefault(roleId: string, cvId: string): Promise<boolean>
   /** Returns false when a role with this name (any case) already exists. */
   addRole(id: string, name: string): Promise<boolean>
+  /**
+   * Changes only the role's name; its CVs and Default CV stay. 'taken' means another role already has
+   * that name (any case); a role may change the case of its own name.
+   */
+  renameRole(roleId: string, name: string): Promise<'renamed' | 'not-found' | 'taken'>
   /** Removes the role and its links to CVs. No CV is deleted. Returns false when there is no such role. */
   deleteRole(roleId: string): Promise<boolean>
   /** The "Not on my CV" text, or '' when none was saved. */
