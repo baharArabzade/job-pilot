@@ -67,6 +67,10 @@
     .quick label, .quick button { border: 1px solid #c5ced8; background: #fff; border-radius: 999px; padding: 0.28rem 0.55rem; font: 12px/1 ui-sans-serif, system-ui, sans-serif; display: inline-flex; gap: 0.3rem; align-items: center; white-space: nowrap; width: auto; }
     .quick label:has(input:checked) { background: #1c2834; color: #fff; border-color: #1c2834; }
     .quick input { margin: 0; }
+    /* plain checklist: a checkbox and a label, not a button */
+    .checklist { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin-top: 0.4rem; }
+    .checklist label { display: inline-flex; gap: 0.4rem; align-items: center; white-space: nowrap; cursor: pointer; }
+    .checklist input { margin: 0; }
     .versions button { text-align: left; border-radius: 8px; line-height: 1.3; padding: 0.4rem 0.55rem; }
     .versions button small { display: block; color: #5c6b7a; }
     .versions button[aria-current='true'] { background: #e7eef8; border-color: #2f5d8c; }
@@ -208,7 +212,7 @@
       <div class="fcard"><div class="listhead" style="padding:0;border:0;background:none"><h3 style="font-size:14px">Target Roles</h3>
           ${S.editingRoles ? "" : '<button class="mini" type="button" data-action="edit-roles">Edit</button>'}</div>
         <p class="note">The kinds of role you are looking for. You tag each CV with them.</p>
-        ${S.editingRoles ? rolesEditHtml() : `<div class="quick">${S.roles.map((r) => `<span class="chip" style="margin:0">${esc(r.name)}</span>`).join("") || '<span class="note">No Target Roles yet.</span>'}</div>`}</div>
+        ${S.editingRoles ? rolesEditHtml() : `<p style="margin-top:0.5rem">${S.roles.map((r) => esc(r.name)).join(" · ") || '<span class="note">No Target Roles yet.</span>'}</p>`}</div>
       ${hasProfile() ? `
       <div class="fcard"><div class="listhead" style="padding:0;border:0;background:none"><h3 style="font-size:14px">Not on my CV</h3>
           ${S.editingExtras ? "" : '<button class="mini" type="button" data-action="edit-extras">Edit</button>'}</div>
@@ -243,7 +247,7 @@
       ${uploadHtml("add")}
       ${a.pdf ? `<div style="margin-top:1rem"><h3>PDF preview</h3>${previewHtml({ pdf: a.pdf, pdfName: a.pdfName })}</div>` : ""}
       <div class="field"><span>Which Target Roles is this CV for? (optional, you can change it later)</span>
-        <div class="quick">${S.roles.map((r) => `<label><input type="checkbox" data-add-role="${r.id}" ${a.roles.includes(r.id) ? "checked" : ""}/> ${esc(r.name)}</label>`).join("") || '<span class="note">No Target Roles yet. Add some on the Profile page.</span>'}</div>
+        <div class="checklist">${S.roles.map((r) => `<label><input type="checkbox" data-add-role="${r.id}" ${a.roles.includes(r.id) ? "checked" : ""}/> ${esc(r.name)}</label>`).join("") || '<span class="note">No Target Roles yet. Add some on the Profile page.</span>'}</div>
         ${(() => { const moves = a.roles.map((rid) => ({ rid, o: roleOwner(rid, null) })).filter((m) => m.o); return moves.length ? `<p class="note" style="margin:0.3rem 0 0">${moves.map((m) => `${esc(roleName(m.rid))} is on ${esc(m.o.name)} and will move here.`).join(" ")}</p>` : ""; })()}</div>
       ${first ? '<p class="banner">This is your first CV, so it becomes the default. Saving it creates your Profile.</p>' : ""}
       <div class="row-actions"><button class="btn" data-action="save-new" ${a.pdf && a.name.trim() ? "" : "disabled"}>Save CV</button><button class="btn ghost" data-action="back">Cancel</button></div>
@@ -270,7 +274,7 @@
       ${S.message ? `<p class="banner">${esc(S.message)}</p>` : ""}
       <label class="field"><span>CV name</span><input type="text" id="cv-name" value="${esc(cv.name)}" /></label>
       <div class="field"><span>Target Roles this CV is for. A role belongs to at most one CV: ticking it here takes it from the other CV.</span>
-        <div class="quick">${S.roles.map((r) => {
+        <div class="checklist">${S.roles.map((r) => {
           const owner = roleOwner(r.id, cv.id);
           const t = owner ? ` title="Now on ${esc(owner.name)}. Ticking moves it here."` : "";
           return `<label${t}><input type="checkbox" data-role="${r.id}" ${cv.roles.includes(r.id) ? "checked" : ""}/> ${esc(r.name)}</label>`; }).join("") || '<span class="note">No Target Roles yet. Add some on the Profile page.</span>'}</div></div>
