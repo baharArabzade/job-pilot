@@ -1,5 +1,6 @@
 import { Button } from '../../shared/components/button/button.tsx'
 import { Chip, ToggleChip } from '../../shared/components/chip/chip.tsx'
+import { Hint } from '../../shared/components/hint/hint.tsx'
 import { MenuItem } from '../../shared/components/menu-item/menu-item.tsx'
 import { daysSincePosted, type Job } from './jobs.ts'
 
@@ -166,7 +167,7 @@ export function FilterBar({
           </div>
         )}
         <p className="applied">{countLabel}</p>
-        {filters.chips.length === 0 && <p className="note">No Filters. Every Job is shown.</p>}
+        {filters.chips.length === 0 && <Hint>No Filters. Every Job is shown.</Hint>}
         {filters.chips.map((chip) => (
           <Chip
             key={chip.id}
@@ -224,7 +225,7 @@ export function FilterBar({
           ))}
         </div>
       </div>
-      <p className="note">Example Filters, so you can judge the layout. Which checks exist is still open.</p>
+      <Hint>Example Filters, so you can judge the layout. Which checks exist is still open.</Hint>
     </aside>
   )
 }

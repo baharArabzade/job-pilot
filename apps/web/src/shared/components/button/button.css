@@ -2,12 +2,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: var(--space-sm);
   height: 2.4rem;
-  padding: 0 1rem;
+  padding: 0 var(--space-lg);
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  font: 500 14px/1 var(--font-sans);
+  font: var(--weight-medium) var(--text-md)/1 var(--font-sans);
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -18,8 +18,8 @@
 
 .ds-button--sm {
   height: 1.9rem;
-  padding: 0 0.7rem;
-  font-size: 12px;
+  padding: 0 var(--space-md);
+  font-size: var(--text-xs);
 }
 
 .ds-button svg {

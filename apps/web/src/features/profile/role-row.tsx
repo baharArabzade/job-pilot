@@ -5,7 +5,7 @@ import { PlusIcon } from '../../shared/icons/plus-icon.tsx'
 import { TrashIcon } from '../../shared/icons/trash-icon.tsx'
 import { cvCountLabel, type TargetRole } from './profile.ts'
 
-/** One Target Role in the list. Clicking the name opens the role popup; the buttons are shortcuts. */
+/** One Target Role in the list. Clicking the name opens the role modal; the buttons are shortcuts. */
 export function RoleRow({
   role,
   onOpen,

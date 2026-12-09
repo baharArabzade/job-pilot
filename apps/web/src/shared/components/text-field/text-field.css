@@ -1,0 +1,19 @@
+.ds-textbox {
+  width: 100%;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: inherit;
+  font: var(--weight-regular) var(--text-md)/var(--leading-normal) var(--font-sans);
+}
+
+.ds-textbox:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.ds-textbox--multiline {
+  min-height: 8rem;
+  resize: vertical;
+}

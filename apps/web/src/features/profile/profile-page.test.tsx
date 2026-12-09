@@ -80,7 +80,7 @@ test('each section has its own add button and its own empty message', async () =
   expect(screen.getByRole('button', { name: 'Add CV' })).toBeInTheDocument()
 })
 
-test('"Preview the default CV" opens a bare popup with only the role\'s default PDF', async () => {
+test('"Preview the default CV" opens a bare modal with only the role\'s default PDF', async () => {
   stubProfile(profile)
   render(<ProfilePage />)
 
@@ -90,11 +90,8 @@ test('"Preview the default CV" opens a bare popup with only the role\'s default 
   const dialog = screen.getByRole('dialog', { name: 'Default CV for Frontend Engineer' })
   // The default is the CV added last (ML CV), not the first one.
   expect(within(dialog).getByTitle('Preview of ml.pdf')).toHaveAttribute('src', '/api/cv-versions/v-ml/pdf')
-  expect(within(dialog).getByRole('link', { name: 'Download' })).toHaveAttribute(
-    'href',
-    '/api/cv-versions/v-ml/pdf?download=1',
-  )
-  // Bare: a close button and the PDF, no title and no other controls.
+  // Bare: a close button and the PDF, no title and no other controls (the viewer has its own download).
+  expect(within(dialog).queryByRole('link', { name: 'Download' })).not.toBeInTheDocument()
   expect(within(dialog).getAllByRole('button')).toHaveLength(1)
 
   fireEvent.keyDown(document, { key: 'Escape' })
@@ -171,28 +168,30 @@ test('the API\'s own message is shown when it refuses a CV', async () => {
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('You can have up to 10 CVs.')
 })
 
-test('clicking a Target Role opens a table with the default CV first, already previewed', async () => {
+const cvRows = (dialog: HTMLElement) => [...dialog.querySelectorAll<HTMLElement>('.ds-row')]
+
+test('clicking a Target Role opens the CV list on the right with the default first, already shown on the left', async () => {
   stubProfile(profile)
   render(<ProfilePage />)
   fireEvent.click(await screen.findByRole('button', { name: /^Frontend Engineer\s+\d+ CVs?$/ }))
 
   const dialog = screen.getByRole('dialog', { name: 'CVs for Frontend Engineer' })
-  const rows = within(dialog).getAllByRole('row').slice(1)
+  const rows = cvRows(dialog)
   // ML CV is the default, so it is first even though Frontend CV was added before it.
   expect(rows[0]).toHaveTextContent('ML CV')
   expect(rows[0]).toHaveTextContent('default')
   expect(rows[1]).toHaveTextContent('Frontend CV')
   expect(within(rows[0]).queryByRole('button', { name: 'Make default' })).not.toBeInTheDocument()
   expect(within(dialog).getByTitle('Preview of ml.pdf')).toBeInTheDocument()
-  // Download lives on the table row, not on the preview.
-  expect(within(rows[1]).getByRole('link', { name: 'Download' })).toHaveAttribute(
-    'href',
-    '/api/cv-versions/v-fe/pdf?download=1',
-  )
-  expect(within(dialog).getAllByRole('link', { name: 'Download' })).toHaveLength(2)
+  expect(within(rows[0]).getByRole('button', { name: /ML CV/ })).toHaveAttribute('aria-current', 'true')
+  // No per-row Preview or Download buttons: selecting a row shows it, and the viewer has its own download.
+  expect(within(dialog).queryByRole('button', { name: 'Preview' })).not.toBeInTheDocument()
+  expect(within(dialog).queryByRole('link', { name: 'Download' })).not.toBeInTheDocument()
 
-  fireEvent.click(within(rows[1]).getByRole('button', { name: 'Preview' }))
+  fireEvent.click(within(rows[1]).getByRole('button', { name: /Frontend CV/ }))
   expect(within(dialog).getByTitle('Preview of frontend.pdf')).toBeInTheDocument()
+  expect(within(rows[1]).getByRole('button', { name: /Frontend CV/ })).toHaveAttribute('aria-current', 'true')
+  expect(within(rows[0]).getByRole('button', { name: /ML CV/ })).not.toHaveAttribute('aria-current')
 })
 
 test('"Make default" moves that CV to the top and marks it default', async () => {
@@ -211,8 +210,8 @@ test('"Make default" moves that CV to the top and marks it default', async () =>
   const dialog = screen.getByRole('dialog', { name: 'CVs for Frontend Engineer' })
   fireEvent.click(within(dialog).getByRole('button', { name: 'Make default' }))
 
-  await waitFor(() => expect(within(dialog).getAllByRole('row')[1]).toHaveTextContent('Frontend CV'))
-  expect(within(dialog).getAllByRole('row')[1]).toHaveTextContent('default')
+  await waitFor(() => expect(cvRows(dialog)[0]).toHaveTextContent('Frontend CV'))
+  expect(cvRows(dialog)[0]).toHaveTextContent('default')
   const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
   expect(put?.[0]).toBe('/api/target-roles/r-fe/default-cv')
   expect(put?.[1]?.body).toBe('{"cvId":"cv-fe"}')
@@ -262,7 +261,7 @@ test('the API\'s message is shown when a role already exists', async () => {
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('already a Target Role')
 })
 
-test('a role with no CV opens a popup that offers to add one, with that role ticked', async () => {
+test('a role with no CV opens a modal that offers to add one, with that role ticked', async () => {
   stubProfile(roleOnly)
   render(<ProfilePage />)
   fireEvent.click(await screen.findByRole('button', { name: /^Backend Engineer\s+No CVs yet$/ }))
@@ -288,9 +287,9 @@ test('the CV name starts as the file name, and is not overwritten once typed', a
   choose('Bahar_Arabzade-Frontend CV.pdf')
   expect(within(dialog).getByLabelText('CV name')).toHaveValue('Bahar Arabzade Frontend CV')
 
-  // Choosing another file keeps a name that is already there.
+  // Removing the file and choosing another keeps a name that is already there.
   fireEvent.change(within(dialog).getByLabelText('CV name'), { target: { value: 'My Frontend CV' } })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Choose another' }))
+  fireEvent.click(within(dialog).getByRole('button', { name: /^Remove / }))
   choose('other.pdf')
   expect(within(dialog).getByLabelText('CV name')).toHaveValue('My Frontend CV')
 })

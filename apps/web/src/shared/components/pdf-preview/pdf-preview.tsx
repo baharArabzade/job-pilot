@@ -1,29 +1,19 @@
 export type PdfFile = {
-  /** Shown in the frame. */
+  /** Where the PDF is shown from. */
   url: string
-  /** Name the browser saves the file under. */
+  /** The file's name, used to describe the frame ("Preview of cv.pdf"). */
   name: string
-  /** Use when saving needs a different address than showing (the API adds ?download=1). */
-  downloadUrl?: string
 }
 
 /**
  * Preview = seeing a PDF on screen, nothing more (see GLOSSARY.md).
- * The one plain "Download" link is part of the component, so every place that
- * shows a PDF gets it the same way. Pass `download={false}` for a file that is
- * not saved yet (the upload step).
+ * The frame is the browser's own PDF viewer, which already has zoom, search, print and
+ * download in its toolbar, so this component adds no buttons of its own.
  */
-export function PdfPreview({ file, download = true }: { file: PdfFile; download?: boolean }) {
+export function PdfPreview({ file }: { file: PdfFile }) {
   return (
     <div className="pdfprev">
       <iframe className="pdfframe" title={`Preview of ${file.name}`} src={file.url} />
-      {download && (
-        <div className="pdfdl">
-          <a href={file.downloadUrl ?? file.url} download={file.name}>
-            Download
-          </a>
-        </div>
-      )}
     </div>
   )
 }

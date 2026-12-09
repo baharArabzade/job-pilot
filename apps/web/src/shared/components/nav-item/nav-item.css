@@ -1,6 +1,6 @@
 .ds-navitem {
   display: block;
-  padding: 0.5rem 0.55rem;
+  padding: var(--space-sm) var(--space-sm);
   border-radius: var(--radius-control);
   color: inherit;
   text-align: left;

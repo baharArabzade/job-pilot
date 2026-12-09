@@ -3,20 +3,20 @@ import { Button } from '../../shared/components/button/button.tsx'
 import { EmptyState } from '../../shared/components/empty-state/empty-state.tsx'
 import { ListCard } from '../../shared/components/list-card/list-card.tsx'
 import { PdfPreview } from '../../shared/components/pdf-preview/pdf-preview.tsx'
-import { Popup } from '../../shared/components/popup/popup.tsx'
+import { Modal } from '../../shared/components/modal/modal.tsx'
 import { PlusIcon } from '../../shared/icons/plus-icon.tsx'
 import { AddCvForm } from './add-cv-form.tsx'
 import { AddRoleForm } from './add-role-form.tsx'
 import { ConfirmDeleteRole } from './confirm-delete-role.tsx'
 import { CvRow } from './cv-row.tsx'
 import { currentVersionOf, defaultVersionOf, fetchProfile, pdfFile, type Profile } from './profile.ts'
-import { RolePopup } from './role-popup.tsx'
+import { RoleModal } from './role-modal.tsx'
 import { RoleRow } from './role-row.tsx'
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; profile: Profile }
 
-// One open popup at a time.
-type PopupState =
+// One open modal at a time.
+type ModalState =
   | { kind: 'role'; roleId: string }
   | { kind: 'preview-default'; roleId: string }
   | { kind: 'preview-cv'; cvId: string }
@@ -25,11 +25,11 @@ type PopupState =
   | { kind: 'delete-role'; roleId: string }
   | null
 
-/** The Profile screen: Target Roles and CVs, and the popups that act on them. */
+/** The Profile screen: Target Roles and CVs, and the modals that act on them. */
 export function ProfilePage() {
   const [load, setLoad] = useState<Load>({ status: 'loading' })
-  const [popup, setPopup] = useState<PopupState>(null)
-  const closePopup = useCallback(() => setPopup(null), [])
+  const [modal, setModal] = useState<ModalState>(null)
+  const closeModal = useCallback(() => setModal(null), [])
 
   useEffect(() => {
     fetchProfile()
@@ -58,18 +58,18 @@ export function ProfilePage() {
   const roleById = (id: string) => profile.targetRoles.find((role) => role.id === id)
   const cvById = (id: string) => profile.cvs.find((cv) => cv.id === id)
 
-  /** After any change the API sends the whole Profile back; show it and close the popup. */
+  /** After any change the API sends the whole Profile back; show it and close the modal. */
   const saved = (next: Profile) => {
     setLoad({ status: 'ready', profile: next })
-    closePopup()
+    closeModal()
   }
 
-  const openRole = popup?.kind === 'role' ? roleById(popup.roleId) : undefined
-  const roleToDelete = popup?.kind === 'delete-role' ? roleById(popup.roleId) : undefined
+  const openRole = modal?.kind === 'role' ? roleById(modal.roleId) : undefined
+  const roleToDelete = modal?.kind === 'delete-role' ? roleById(modal.roleId) : undefined
 
-  // "Preview the default CV" and a CV's own Preview open the same bare PDF popup.
-  const previewRole = popup?.kind === 'preview-default' ? roleById(popup.roleId) : undefined
-  const previewCv = popup?.kind === 'preview-cv' ? cvById(popup.cvId) : undefined
+  // "Preview the default CV" and a CV's own Preview open the same bare PDF modal.
+  const previewRole = modal?.kind === 'preview-default' ? roleById(modal.roleId) : undefined
+  const previewCv = modal?.kind === 'preview-cv' ? cvById(modal.cvId) : undefined
   const bare = previewRole
     ? { label: `Default CV for ${previewRole.name}`, version: defaultVersionOf(profile, previewRole) }
     : previewCv
@@ -81,7 +81,7 @@ export function ProfilePage() {
       <ListCard
         title="Target Roles"
         actions={
-          <Button variant="primary" size="sm" icon={<PlusIcon />} onClick={() => setPopup({ kind: 'add-role' })}>
+          <Button variant="primary" size="sm" icon={<PlusIcon />} onClick={() => setModal({ kind: 'add-role' })}>
             Add role
           </Button>
         }
@@ -93,10 +93,10 @@ export function ProfilePage() {
           <RoleRow
             key={role.id}
             role={role}
-            onOpen={() => setPopup({ kind: 'role', roleId: role.id })}
-            onPreviewDefault={() => setPopup({ kind: 'preview-default', roleId: role.id })}
-            onAddCv={() => setPopup({ kind: 'add-cv', roleName: role.name })}
-            onDelete={() => setPopup({ kind: 'delete-role', roleId: role.id })}
+            onOpen={() => setModal({ kind: 'role', roleId: role.id })}
+            onPreviewDefault={() => setModal({ kind: 'preview-default', roleId: role.id })}
+            onAddCv={() => setModal({ kind: 'add-cv', roleName: role.name })}
+            onDelete={() => setModal({ kind: 'delete-role', roleId: role.id })}
           />
         ))}
       </ListCard>
@@ -108,7 +108,7 @@ export function ProfilePage() {
             variant="primary"
             size="sm"
             icon={<PlusIcon />}
-            onClick={() => setPopup({ kind: 'add-cv', roleName: null })}
+            onClick={() => setModal({ kind: 'add-cv', roleName: null })}
           >
             Add CV
           </Button>
@@ -122,43 +122,43 @@ export function ProfilePage() {
             key={cv.id}
             cv={cv}
             roleNames={cv.roleIds.flatMap((id) => roleById(id)?.name ?? [])}
-            onPreview={() => setPopup({ kind: 'preview-cv', cvId: cv.id })}
+            onPreview={() => setModal({ kind: 'preview-cv', cvId: cv.id })}
           />
         ))}
       </ListCard>
 
       {openRole && (
-        <RolePopup
+        <RoleModal
           role={openRole}
           profile={profile}
           onProfile={(next) => setLoad({ status: 'ready', profile: next })}
-          onAddCv={() => setPopup({ kind: 'add-cv', roleName: openRole.name })}
-          onClose={closePopup}
+          onAddCv={() => setModal({ kind: 'add-cv', roleName: openRole.name })}
+          onClose={closeModal}
         />
       )}
 
       {bare?.version && (
-        <Popup label={bare.label} onClose={closePopup}>
+        <Modal bare label={bare.label} onClose={closeModal}>
           <PdfPreview file={pdfFile(bare.version)} />
-        </Popup>
+        </Modal>
       )}
 
       {roleToDelete && (
-        <Popup label={`Delete ${roleToDelete.name}`} title="Delete this Target Role?" onClose={closePopup}>
-          <ConfirmDeleteRole role={roleToDelete} onDeleted={saved} onCancel={closePopup} />
-        </Popup>
+        <Modal size="sm" label={`Delete ${roleToDelete.name}`} title="Delete this Target Role?" onClose={closeModal}>
+          <ConfirmDeleteRole role={roleToDelete} onDeleted={saved} onCancel={closeModal} />
+        </Modal>
       )}
 
-      {popup?.kind === 'add-role' && (
-        <Popup label="Add a Target Role" title="Add a Target Role" onClose={closePopup}>
+      {modal?.kind === 'add-role' && (
+        <Modal size="sm" title="Add a Target Role" onClose={closeModal}>
           <AddRoleForm onSaved={saved} />
-        </Popup>
+        </Modal>
       )}
 
-      {popup?.kind === 'add-cv' && (
-        <Popup label="Add a CV" title="Add a CV" onClose={closePopup}>
-          <AddCvForm profile={profile} startRole={popup.roleName} onSaved={saved} />
-        </Popup>
+      {modal?.kind === 'add-cv' && (
+        <Modal title="Add a CV" onClose={closeModal}>
+          <AddCvForm profile={profile} startRole={modal.roleName} onSaved={saved} />
+        </Modal>
       )}
     </section>
   )

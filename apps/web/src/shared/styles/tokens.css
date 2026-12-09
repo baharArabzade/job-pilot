@@ -1,6 +1,23 @@
 /*
- * Design tokens: the only place raw colours, radii and fonts are chosen.
+ * Design tokens: the only place raw colours, radii, fonts, type sizes and spacing are chosen.
  * Components use these variables, so changing the look of the app starts here.
+ *
+ * SPACING RULES
+ * 1. Every gap, margin and padding is a --space-* step. No loose rem/px (design-system.test.ts checks this).
+ * 2. A component never sets its own outer margin. The parent decides the space between its children,
+ *    with <Stack> (vertical) or <Inline> (horizontal). That way one place controls the rhythm.
+ * 3. Pick the step by how close things belong together:
+ *    xs  label and its input, a field and its hint          (tight, one thing)
+ *    sm  items in a list, buttons side by side              (related)
+ *    md  inside a compact control (chip, row, header)       (snug)
+ *    lg  fields in a form, padding of a card or modal       (the default)
+ *    xl  groups on a page, a form and its buttons           (separate)
+ *    2xl between big page sections
+ *
+ * TYPE RULES
+ * 1. Text on a screen is a <Text variant="…">; its variants are the only combinations of size and weight.
+ * 2. Components use --text-* and --weight-* only, never a loose px or number (design-system.test.ts checks this).
+ * 3. Weight is for hierarchy, not emphasis everywhere: names are medium, titles semibold, nothing is bold.
  */
 :root {
   --font-sans: ui-sans-serif, system-ui, sans-serif;
@@ -23,8 +40,36 @@
   --color-danger-hover: #912018;
   --color-danger-soft: #fdeceb;
 
+  /* Type scale. Sizes are for roles, not for decoration: see <Text> for which role uses which. */
+  --text-xs: 0.75rem; /* 12px  captions, chips, small buttons */
+  --text-sm: 0.8125rem; /* 13px  labels, secondary lines */
+  --text-md: 0.875rem; /* 14px  body, buttons, inputs */
+  --text-lg: 0.9375rem; /* 15px  item names, section headings */
+  --text-xl: 1.125rem; /* 18px  modal and card titles */
+  --text-2xl: 1.75rem; /* 28px  page titles */
+
+  /* Weights. Regular for reading, medium to set a name apart, semibold only for titles. Bold is not used. */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --leading-tight: 1.25;
+  --leading-normal: 1.4;
+  --leading-relaxed: 1.5;
+
+  --space-xs: 0.25rem; /* 4px */
+  --space-sm: 0.5rem; /* 8px */
+  --space-md: 0.75rem; /* 12px */
+  --space-lg: 1rem; /* 16px */
+  --space-xl: 1.5rem; /* 24px */
+  --space-2xl: 2rem; /* 32px */
+
   --radius-control: 8px;
+  --radius-surface: 12px;
   --radius-pill: 999px;
+
+  --color-scrim: rgba(28, 40, 52, 0.45);
+  --shadow-overlay: 0 12px 40px rgba(28, 40, 52, 0.25);
 
   --focus-ring: 2px solid #3d5a80;
 }

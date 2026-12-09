@@ -1,0 +1,32 @@
+/* Change the width of the right column here. */
+.ds-split {
+  --split-aside-width: 22rem;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) var(--split-aside-width);
+  min-height: 0;
+}
+
+.ds-split__main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ds-split__aside {
+  min-height: 0;
+  overflow: auto;
+  border-left: 1px solid var(--color-line);
+}
+
+@media (max-width: 720px) {
+  .ds-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 40%);
+  }
+
+  .ds-split__aside {
+    border-top: 1px solid var(--color-line);
+    border-left: 0;
+  }
+}

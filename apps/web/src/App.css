@@ -11,7 +11,7 @@ body {
   min-height: 100vh;
   background: #eceff3;
   color: #15202b;
-  font: 14px/1.4 ui-sans-serif, system-ui, sans-serif;
+  font: var(--weight-regular) var(--text-md)/var(--leading-normal) var(--font-sans);
 }
 
 button {
@@ -54,7 +54,7 @@ nav.side {
 
 nav.side .brand {
   color: #fff;
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   padding: 0.3rem 0.55rem 0.8rem;
 }
 
@@ -86,9 +86,8 @@ nav.side .brand {
   flex: 1 1 16rem;
 }
 
-.filters > .note {
+.filters > .ds-hint {
   flex: 1 0 100%;
-  margin: 0;
 }
 
 .fcard {
@@ -115,11 +114,6 @@ nav.side .brand {
   font-size: 12px;
   margin: 0;
   flex: 1 0 100%;
-}
-
-.note {
-  color: #5c6b7a;
-  font: 12px/1.4 ui-sans-serif, system-ui, sans-serif;
 }
 
 .quick {
@@ -246,7 +240,7 @@ nav.side .brand {
   font-weight: 650;
 }
 
-.field .posting {
+.ds-field .posting {
   max-height: 22rem;
   overflow: auto;
   padding: 0.75rem 0.85rem;
@@ -262,45 +256,6 @@ nav.side .brand {
 .jobpage a {
   display: inline-block;
   margin-top: 1rem;
-}
-
-.note {
-  color: #5c6b7a;
-  font-size: 12px;
-  margin-top: 0.35rem;
-}
-
-.field {
-  display: grid;
-  gap: 0.3rem;
-  margin: 0.85rem 0;
-}
-
-.field span {
-  color: #5c6b7a;
-  font-size: 13px;
-}
-
-.field input,
-.field textarea {
-  width: 100%;
-  padding: 0.65rem 0.7rem;
-  border: 1px solid #c5ced8;
-  border-radius: 8px;
-  background: #fff;
-  color: inherit;
-  font: inherit;
-}
-
-.field textarea {
-  min-height: 8rem;
-  resize: vertical;
-}
-
-.row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 .banner {
@@ -327,64 +282,6 @@ nav.side .brand {
   }
 }
 
-.note.error {
-  color: #a3321f;
-}
-
-/* Popup (popup.tsx). Adjust the size here: --modal-height is the fixed height of the tall popup. */
-.scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: grid;
-  place-items: center;
-  background: rgba(28, 40, 52, 0.45);
-}
-
-.modal {
-  --modal-height: min(613px, calc(100vh - 3rem));
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: min(44rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 3rem);
-  background: #fff;
-  border: 1px solid #d9dee5;
-  border-radius: 12px;
-  box-shadow: 0 12px 40px rgba(28, 40, 52, 0.25);
-  overflow: hidden;
-}
-
-.modal.tall {
-  height: var(--modal-height);
-}
-
-.modal.bare {
-  height: calc(100vh - 3rem);
-  width: min(52rem, calc(100vw - 2rem));
-}
-
-.mhead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.7rem 0.9rem;
-  border-bottom: 1px solid #d9dee5;
-  background: #f7f8fa;
-}
-
-.mbody {
-  flex: 1;
-  min-height: 0;
-  padding: 0.9rem;
-  overflow: auto;
-}
-
-.modal.bare .mbody {
-  padding: 0;
-  display: flex;
-}
-
 /* PdfPreview (pdf-preview.tsx) */
 .pdfprev {
   display: flex;
@@ -402,129 +299,22 @@ nav.side .brand {
   background: #e9edf2;
 }
 
-.modal.bare .pdfframe {
+.ds-modal--bare .pdfframe,
+.ds-split__main .pdfframe {
   border: 0;
-}
-
-.pdfdl {
-  padding: 0.4rem 0.75rem;
-  font-size: 13px;
-  text-align: right;
-}
-
-/* PdfDropZone (pdf-drop-zone.tsx) */
-.dropzone {
-  display: grid;
-  gap: 0.25rem;
-  place-items: center;
-  padding: 1.4rem 1rem;
-  border: 1.5px dashed #c5ced8;
-  border-radius: 10px;
-  background: #f7f8fa;
-  color: #5c6b7a;
-  cursor: pointer;
-}
-
-.dropzone.over {
-  border-color: #2f5d8c;
-  background: #e7eef8;
-}
-
-.dropzone input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.roles {
-  margin: 0.85rem 0;
-  padding: 0;
-  border: 0;
-}
-
-.roles legend {
-  margin-bottom: 0.3rem;
-  color: #5c6b7a;
-  font-size: 13px;
-}
-
-.check {
-  display: flex;
-  gap: 0.45rem;
-  align-items: center;
-  padding: 0.15rem 0;
-}
-
-.addrole {
-  display: flex;
-  gap: 0.4rem;
-  margin-top: 0.4rem;
-}
-
-.addrole input {
-  flex: 1;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid #c5ced8;
-  border-radius: 8px;
-  font: inherit;
 }
 
 .picked .pdfframe {
   min-height: 16rem;
 }
 
-/* Role popup (role-popup.tsx) */
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-}
-
-.cvtable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.cvtable th {
-  padding: 0.3rem 0.4rem;
-  color: #5c6b7a;
-  font-weight: 500;
-  text-align: left;
-}
-
-.cvtable td {
-  padding: 0.45rem 0.4rem;
-  border-top: 1px solid #e6eaef;
-}
-
-.cvtable tr[aria-selected='true'] td {
-  background: #f1f5fa;
-}
-
-.cvtable .actions {
-  display: flex;
-  gap: 0.8rem;
-  justify-content: flex-end;
-}
-
-.mbody:has(.previewarea) {
-  display: flex;
-  flex-direction: column;
-}
-
-.previewarea {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  margin-top: 0.7rem;
-}
-
-.previewarea .empty {
+/* Role modal (role-modal.tsx) */
+.role-preview-empty {
   margin: auto;
+}
+
+.role-cvs-error:not(:empty) {
+  padding: var(--space-md);
 }
 
 /* EmptyState (empty-state.tsx) */
@@ -538,29 +328,13 @@ nav.side .brand {
   text-align: center;
 }
 
-.emptystate h3 {
-  margin-top: 0.4rem;
-  font-size: 1.05rem;
-  font-weight: 650;
-}
-
-.emptystate p {
+.emptystate__description {
   max-width: 24rem;
-  color: #5c6b7a;
 }
 
 .emptystate.compact {
   min-height: 0;
   padding: 1rem;
-}
-
-.emptystate.compact h3 {
-  margin-top: 0.2rem;
-  font-size: 0.95rem;
-}
-
-.confirm-actions {
-  margin-top: 1rem;
 }
 
 /* Layout around the design-system components (their own look lives next to them in shared/components). */
@@ -605,17 +379,6 @@ nav.side .brand {
 
 .sortmenu .ds-menuitem[aria-current='true'] {
   background: var(--color-selected);
-}
-
-.popup-close {
-  position: absolute;
-  top: 0.4rem;
-  right: 0.6rem;
-  z-index: 1;
-}
-
-.role-default-chip {
-  margin-left: 0.5rem;
 }
 
 .emptystate > .ds-button {

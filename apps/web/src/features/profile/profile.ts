@@ -76,12 +76,11 @@ export function pdfUrl(versionId: string, options: { download?: boolean } = {}):
   return options.download ? `${url}?download=1` : url
 }
 
-/** The file to hand to PdfPreview for a CV Version: shown inline, saved as a download. */
+/** The file to hand to PdfPreview for a CV Version. */
 export function pdfFile(version: { id: string; fileName: string }) {
   return {
     name: version.fileName,
     url: pdfUrl(version.id),
-    downloadUrl: pdfUrl(version.id, { download: true }),
   }
 }
 

@@ -1,0 +1,75 @@
+/* The real input stays focusable (keyboard and screen readers) but is not drawn; the zone or card is the face. */
+.ds-upload__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.ds-upload__zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xl) var(--space-lg);
+  border: 1.5px dashed var(--color-border);
+  border-radius: var(--radius-surface);
+  background: #f7f8fa;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 120ms,
+    background-color 120ms;
+}
+
+.ds-upload__zone:hover,
+.ds-upload__zone--over {
+  border-color: var(--color-primary);
+  background: var(--color-selected);
+}
+
+.ds-upload__input:focus-visible ~ .ds-upload__zone {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.ds-upload__badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-subtle);
+  color: var(--color-muted);
+}
+
+.ds-upload__badge svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.ds-upload__badge--accent {
+  margin-bottom: var(--space-xs);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-line);
+}
+
+.ds-upload__file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+}
+
+.ds-upload__details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { classNames } from '../../class-names.ts'
+import { Text } from '../text/text.tsx'
 import './list-row.css'
 
 /**
@@ -17,6 +18,7 @@ export function ListRow({
   onOpen,
   actions,
   actionsOnHover = false,
+  selected = false,
 }: {
   title: string
   meta?: string
@@ -26,22 +28,30 @@ export function ListRow({
   onOpen?: () => void
   actions?: ReactNode
   actionsOnHover?: boolean
+  /** The row that is being shown elsewhere (a CV whose PDF is open). Marked for screen readers too. */
+  selected?: boolean
 }) {
   const content = (
     <>
-      <h2>{title}</h2>
-      {meta && <p className={classNames('ds-row__meta', quietMeta && 'is-quiet')}>{meta}</p>}
+      <Text as="h2" variant="item">
+        {title}
+      </Text>
+      {meta && (
+        <Text as="p" variant={quietMeta ? 'caption' : 'label'} tone={quietMeta ? 'quiet' : 'muted'} className="ds-row__meta">
+          {meta}
+        </Text>
+      )}
     </>
   )
 
   return (
-    <div className={classNames('ds-row', actionsOnHover && 'ds-row--reveal-actions')}>
+    <div className={classNames('ds-row', actionsOnHover && 'ds-row--reveal-actions', selected && 'ds-row--selected')}>
       {to ? (
         <Link className="ds-row__main" to={to}>
           {content}
         </Link>
       ) : onOpen ? (
-        <button type="button" className="ds-row__main" onClick={onOpen}>
+        <button type="button" className="ds-row__main" aria-current={selected ? 'true' : undefined} onClick={onOpen}>
           {content}
         </button>
       ) : (

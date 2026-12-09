@@ -1,6 +1,8 @@
 import { useAction } from '../../shared/hooks/use-action.ts'
 import { Button } from '../../shared/components/button/button.tsx'
 import { InlineError } from '../../shared/components/inline-error/inline-error.tsx'
+import { Inline } from '../../shared/components/inline/inline.tsx'
+import { Stack } from '../../shared/components/stack/stack.tsx'
 import { cvCountLabel, deleteRole, type Profile, type TargetRole } from './profile.ts'
 
 /** Deleting a role removes the role only. Say so, so nobody thinks their CVs are going. */
@@ -21,7 +23,7 @@ export function ConfirmDeleteRole({
   }
 
   return (
-    <div>
+    <Stack>
       <p>
         Delete <strong>{role.name}</strong>?{' '}
         {role.cvIds.length > 0
@@ -29,14 +31,14 @@ export function ConfirmDeleteRole({
           : 'It has no CVs.'}
       </p>
       <InlineError message={error} />
-      <div className="row-actions confirm-actions">
-        <Button variant="danger" loading={busy} onClick={() => void confirm()}>
-          Delete role
-        </Button>
+      <Inline justify="end">
         <Button variant="decline" onClick={onCancel}>
           Cancel
         </Button>
-      </div>
-    </div>
+        <Button variant="danger" loading={busy} onClick={() => void confirm()}>
+          Delete role
+        </Button>
+      </Inline>
+    </Stack>
   )
 }

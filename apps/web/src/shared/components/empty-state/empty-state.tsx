@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Text } from '../text/text.tsx'
 import { DocumentEmptyIllustration } from '../../illustrations/document-empty-illustration.tsx'
 
 /**
@@ -24,8 +25,14 @@ export function EmptyState({
   return (
     <div className={`emptystate${compact ? ' compact' : ''}`}>
       {illustration ?? <DocumentEmptyIllustration size={compact ? 56 : 112} />}
-      <h3>{title}</h3>
-      {description && <p>{description}</p>}
+      <Text as="h3" variant={compact ? 'item' : 'heading'}>
+        {title}
+      </Text>
+      {description && (
+        <Text as="p" tone="muted" className="emptystate__description">
+          {description}
+        </Text>
+      )}
       {action}
     </div>
   )

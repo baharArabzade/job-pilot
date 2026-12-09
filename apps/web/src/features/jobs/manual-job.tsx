@@ -1,5 +1,10 @@
 import { useState } from 'react'
 import { Button } from '../../shared/components/button/button.tsx'
+import { Field } from '../../shared/components/field/field.tsx'
+import { Hint } from '../../shared/components/hint/hint.tsx'
+import { Inline } from '../../shared/components/inline/inline.tsx'
+import { Stack } from '../../shared/components/stack/stack.tsx'
+import { TextAreaField, TextField } from '../../shared/components/text-field/text-field.tsx'
 import { readJobLink, saveManualJob, type Job, type JobDraft } from './jobs.ts'
 import { PostingText } from './posting.tsx'
 
@@ -63,24 +68,22 @@ export function ManualJob({ onBack, onAdded }: { onBack: () => void; onAdded: (j
 
   return (
     <section className="detailpane span-rest jobpage">
-      <div className="jobbody">
-        <Button size="sm" onClick={onBack}>
-          ← Jobs
-        </Button>
+      <Stack className="jobbody">
+        <Inline>
+          <Button size="sm" onClick={onBack}>
+            ← Jobs
+          </Button>
+        </Inline>
         <h2>Add a Manual Job</h2>
-        <p className="note">
-          Paste a link. A LinkedIn job link is read for you. If a page cannot be read, paste the text.
-        </p>
-        <label className="field">
-          <span>Link to the posting</span>
-          <input
-            type="url"
-            placeholder="https://"
-            value={link}
-            onChange={(event) => setLink(event.target.value)}
-          />
-        </label>
-        <div className="row-actions">
+        <Hint>Paste a link. A LinkedIn job link is read for you. If a page cannot be read, paste the text.</Hint>
+        <TextField
+          label="Link to the posting"
+          type="url"
+          placeholder="https://"
+          value={link}
+          onChange={(event) => setLink(event.target.value)}
+        />
+        <Inline>
           <Button variant="primary" loading={busy} onClick={() => void readLink()}>
             Read link
           </Button>
@@ -103,7 +106,7 @@ export function ManualJob({ onBack, onAdded }: { onBack: () => void; onAdded: (j
           >
             Paste the text instead
           </Button>
-        </div>
+        </Inline>
         {phase.kind === 'link' && phase.message && <p className="banner">{phase.message}</p>}
         {error && (
           <p className="banner" role="alert">
@@ -129,7 +132,7 @@ export function ManualJob({ onBack, onAdded }: { onBack: () => void; onAdded: (j
             onAdd={() => void add(phase.draft)}
           />
         )}
-      </div>
+      </Stack>
     </section>
   )
 }
@@ -150,40 +153,35 @@ function DraftForm({
   onAdd: () => void
 }) {
   return (
-    <>
+    <Stack>
       <p className="banner">{banner}</p>
-      <label className="field">
-        <span>Title</span>
-        <input value={draft.title} onChange={(event) => onChange({ ...draft, title: event.target.value })} />
-      </label>
-      <label className="field">
-        <span>Company</span>
-        <input value={draft.company} onChange={(event) => onChange({ ...draft, company: event.target.value })} />
-      </label>
-      <label className="field">
-        <span>Location</span>
-        <input
-          value={draft.location ?? ''}
-          onChange={(event) => onChange({ ...draft, location: event.target.value || null })}
-        />
-      </label>
+      <TextField label="Title" value={draft.title} onChange={(event) => onChange({ ...draft, title: event.target.value })} />
+      <TextField
+        label="Company"
+        value={draft.company}
+        onChange={(event) => onChange({ ...draft, company: event.target.value })}
+      />
+      <TextField
+        label="Location"
+        value={draft.location ?? ''}
+        onChange={(event) => onChange({ ...draft, location: event.target.value || null })}
+      />
       {formatted ? (
-        <div className="field">
-          <span>Posting text</span>
+        <Field label="Posting text">
           <PostingText text={draft.description} />
-        </div>
+        </Field>
       ) : (
-        <label className="field">
-          <span>Posting text</span>
-          <textarea
-            value={draft.description}
-            onChange={(event) => onChange({ ...draft, description: event.target.value })}
-          />
-        </label>
+        <TextAreaField
+          label="Posting text"
+          value={draft.description}
+          onChange={(event) => onChange({ ...draft, description: event.target.value })}
+        />
       )}
-      <Button variant="primary" loading={busy} onClick={onAdd}>
-        Add the Job
-      </Button>
-    </>
+      <Inline>
+        <Button variant="primary" loading={busy} onClick={onAdd}>
+          Add the Job
+        </Button>
+      </Inline>
+    </Stack>
   )
 }

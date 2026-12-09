@@ -1,9 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAction } from '../../shared/hooks/use-action.ts'
 import { Button } from '../../shared/components/button/button.tsx'
+import { Checkbox } from '../../shared/components/checkbox/checkbox.tsx'
+import { FieldGroup } from '../../shared/components/field-group/field-group.tsx'
+import { Hint } from '../../shared/components/hint/hint.tsx'
 import { InlineError } from '../../shared/components/inline-error/inline-error.tsx'
-import { PdfDropZone } from '../../shared/components/pdf-drop-zone/pdf-drop-zone.tsx'
+import { Inline } from '../../shared/components/inline/inline.tsx'
+import { FileUpload } from '../../shared/components/file-upload/file-upload.tsx'
 import { PdfPreview } from '../../shared/components/pdf-preview/pdf-preview.tsx'
+import { Stack } from '../../shared/components/stack/stack.tsx'
+import { TextField } from '../../shared/components/text-field/text-field.tsx'
 import { MAX_PDF_BYTES, nameFromFile, saveCv, type Profile } from './profile.ts'
 
 export function AddCvForm({
@@ -21,7 +27,6 @@ export function AddCvForm({
   const [chosen, setChosen] = useState<string[]>(startRole ? [startRole] : [])
   const [typedRoles, setTypedRoles] = useState<string[]>([])
   const [newRole, setNewRole] = useState('')
-  const [fileError, setFileError] = useState<string | null>(null)
   const { busy, error, run } = useAction()
 
   // Only roles that are saved (from the API) or that you typed in this form. Nothing is built in.
@@ -32,19 +37,10 @@ export function AddCvForm({
   const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
   useEffect(() => () => (previewUrl ? URL.revokeObjectURL(previewUrl) : undefined), [previewUrl])
 
-  function choose(next: File) {
-    if (next.type !== 'application/pdf' && !next.name.toLowerCase().endsWith('.pdf')) {
-      setFile(null)
-      setFileError(`"${next.name}" is not a PDF. Only PDF files are accepted.`)
-    } else if (next.size > MAX_PDF_BYTES) {
-      setFile(null)
-      setFileError(`"${next.name}" is too big. The limit is 5 MB.`)
-    } else {
-      setFile(next)
-      setFileError(null)
-      // The name starts as the file's name. Typed text is never overwritten.
-      setName((typed) => (typed.trim() ? typed : nameFromFile(next.name)))
-    }
+  function choose(next: File | null) {
+    setFile(next)
+    // The name starts as the file's name. Typed text is never overwritten.
+    if (next) setName((typed) => (typed.trim() ? typed : nameFromFile(next.name)))
   }
 
   function addTypedRole() {
@@ -64,49 +60,42 @@ export function AddCvForm({
   }
 
   return (
-    <form
+    <Stack
+      as="form"
       onSubmit={(event) => {
         event.preventDefault()
         void save()
       }}
     >
-      <label className="field">
-        <span>CV name</span>
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Frontend CV" />
-      </label>
+      <TextField label="CV name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Frontend CV" />
 
-      {file && previewUrl ? (
-        <div className="picked">
-          <p className="note">
-            {file.name}{' '}
-            <Button variant="link" onClick={() => setFile(null)}>
-              Choose another
-            </Button>
-          </p>
-          <PdfPreview file={{ name: file.name, url: previewUrl }} download={false} />
-        </div>
-      ) : (
-        <PdfDropZone onFile={choose} />
-      )}
+      <FileUpload
+        label="CV PDF file"
+        accept="application/pdf,.pdf"
+        fileKind="PDF"
+        maxBytes={MAX_PDF_BYTES}
+        file={file}
+        onChange={choose}
+      />
+      {file && previewUrl && <PdfPreview file={{ name: file.name, url: previewUrl }} />}
 
-      <fieldset className="roles">
-        <legend>Target Roles this CV is for</legend>
+      <FieldGroup legend="Target Roles this CV is for">
         {roleOptions.map((roleName) => (
-          <label key={roleName} className="check">
-            <input
-              type="checkbox"
-              checked={chosen.includes(roleName)}
-              onChange={(event) =>
-                setChosen((now) => (event.target.checked ? [...now, roleName] : now.filter((r) => r !== roleName)))
-              }
-            />
+          <Checkbox
+            key={roleName}
+            checked={chosen.includes(roleName)}
+            onChange={(checked) =>
+              setChosen((now) => (checked ? [...now, roleName] : now.filter((r) => r !== roleName)))
+            }
+          >
             {roleName}
-          </label>
+          </Checkbox>
         ))}
-        {roleOptions.length === 0 && <p className="note">You have no Target Roles yet. Type the first one below.</p>}
-        <div className="addrole">
-          <input
-            aria-label="Another role"
+        {roleOptions.length === 0 && <Hint>You have no Target Roles yet. Type the first one below.</Hint>}
+        <Inline align="end">
+          <TextField
+            label="Another role"
+            hideLabel
             placeholder={roleOptions.length === 0 ? 'e.g. Frontend Engineer' : 'Another role'}
             value={newRole}
             onChange={(event) => setNewRole(event.target.value)}
@@ -117,18 +106,16 @@ export function AddCvForm({
               }
             }}
           />
-          <Button size="sm" onClick={addTypedRole}>
-            Add role
-          </Button>
-        </div>
-      </fieldset>
+          <Button onClick={addTypedRole}>Add role</Button>
+        </Inline>
+      </FieldGroup>
 
-      <InlineError message={fileError ?? error} />
-      <div className="row-actions">
+      <InlineError message={error} />
+      <Inline justify="end">
         <Button type="submit" variant="primary" loading={busy} disabled={!file || !name.trim()}>
           Save CV
         </Button>
-      </div>
-    </form>
+      </Inline>
+    </Stack>
   )
 }

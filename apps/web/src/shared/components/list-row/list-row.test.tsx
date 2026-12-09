@@ -36,3 +36,14 @@ test('a row with neither is plain text', () => {
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
 })
+
+test('a selected row is marked on its button', () => {
+  render(
+    <MemoryRouter>
+      <ListRow title="ML CV" selected onOpen={() => {}} />
+      <ListRow title="Frontend CV" onOpen={() => {}} />
+    </MemoryRouter>,
+  )
+  expect(screen.getByRole('button', { name: 'ML CV' })).toHaveAttribute('aria-current', 'true')
+  expect(screen.getByRole('button', { name: 'Frontend CV' })).not.toHaveAttribute('aria-current')
+})

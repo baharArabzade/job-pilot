@@ -1,0 +1,11 @@
+.ds-fieldgroup {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ds-fieldgroup__legend {
+  margin-bottom: var(--space-sm);
+  padding: 0;
+}

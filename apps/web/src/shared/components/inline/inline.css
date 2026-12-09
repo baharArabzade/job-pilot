@@ -1,0 +1,25 @@
+.ds-inline {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.ds-inline.ds-inline > * {
+  margin: 0;
+}
+
+.ds-inline--justify-start {
+  justify-content: flex-start;
+}
+
+.ds-inline--justify-end {
+  justify-content: flex-end;
+}
+
+.ds-inline--justify-between {
+  justify-content: space-between;
+}
+
+/* A text field next to its button takes the room that is left. */
+.ds-inline > .ds-field {
+  flex: 1 1 12rem;
+}

@@ -1,0 +1,77 @@
+/* Modal (modal.tsx). Change the widths here: --modal-width per size, --modal-height for the fixed height. */
+.ds-modal__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: var(--color-scrim);
+}
+
+.ds-modal {
+  --modal-width: 40rem;
+  --modal-height: min(613px, calc(100vh - 3rem));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--modal-width), calc(100vw - 2rem));
+  max-height: calc(100vh - 3rem);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-surface);
+  box-shadow: var(--shadow-overlay);
+  overflow: hidden;
+}
+
+.ds-modal:focus {
+  outline: none;
+}
+
+.ds-modal--sm {
+  --modal-width: 26rem;
+}
+
+.ds-modal--md {
+  --modal-width: 40rem;
+}
+
+.ds-modal--lg {
+  --modal-width: 72rem;
+}
+
+.ds-modal--fixed-height {
+  height: var(--modal-height);
+}
+
+.ds-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--color-line);
+  background: #f7f8fa;
+}
+
+.ds-modal__body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-lg);
+  overflow: auto;
+}
+
+.ds-modal--bare {
+  height: calc(100vh - 3rem);
+}
+
+.ds-modal--flush .ds-modal__body {
+  display: flex;
+  padding: 0;
+}
+
+.ds-modal__close {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.6rem;
+  z-index: 1;
+}

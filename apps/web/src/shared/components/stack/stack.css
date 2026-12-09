@@ -1,0 +1,10 @@
+.ds-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The stack owns the space between its children, so they get no margin of their own
+   (the doubled class beats element rules like `.jobpage h2`). */
+.ds-stack.ds-stack > * {
+  margin: 0;
+}

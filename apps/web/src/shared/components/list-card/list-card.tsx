@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Text } from '../text/text.tsx'
 
 /**
  * A titled card of rows, with the actions for the whole list (its add button, sort, …) in the header.
@@ -8,7 +9,7 @@ export function ListCard({ title, actions, children }: { title: string; actions?
   return (
     <div className="listcard">
       <div className="listhead">
-        <strong>{title}</strong>
+        <Text variant="heading">{title}</Text>
         {actions && <div className="tools">{actions}</div>}
       </div>
       <div className="rows">{children}</div>
