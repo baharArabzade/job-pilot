@@ -34,6 +34,15 @@ export function profileRoutes(profile: ProfileService) {
     },
   )
 
+  // The shared "Not on my CV" text. Replaces the whole text; CVs and roles are not touched.
+  app.put('/api/profile/not-on-my-cv', async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { text?: unknown } | null
+    if (typeof body?.text !== 'string') return c.json({ error: 'Send the text as { "text": "…" }.' }, 400)
+    const result = await profile.saveNotOnMyCv(body.text)
+    if (!result.ok) return c.json({ error: result.error }, 400)
+    return c.json(await profile.getProfile())
+  })
+
   // A Target Role can be added on its own, before it has any CV.
   app.post('/api/target-roles', async (c) => {
     const body = (await c.req.json().catch(() => null)) as { name?: unknown } | null

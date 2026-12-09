@@ -11,6 +11,7 @@ import { ConfirmDeleteRole } from './confirm-delete-role.tsx'
 import { CvRow } from './cv-row.tsx'
 import { currentVersionOf, defaultVersionOf, fetchProfile, pdfFile, type Profile } from './profile.ts'
 import { RoleModal } from './role-modal.tsx'
+import { NotOnMyCvCard } from './not-on-my-cv-card.tsx'
 import { RoleRow } from './role-row.tsx'
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; profile: Profile }
@@ -126,6 +127,8 @@ export function ProfilePage() {
           />
         ))}
       </ListCard>
+
+      <NotOnMyCvCard text={profile.notOnMyCv} onSaved={(next) => setLoad({ status: 'ready', profile: next })} />
 
       {openRole && (
         <RoleModal

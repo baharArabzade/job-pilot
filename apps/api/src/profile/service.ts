@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { PdfStore } from './pdf-store.ts'
-import { MAX_CVS, MAX_PDF_BYTES, type Profile } from './profile.ts'
+import { MAX_CVS, MAX_NOT_ON_MY_CV_CHARS, MAX_PDF_BYTES, type Profile } from './profile.ts'
 import type { ProfileRepository } from './repository.ts'
 
 export type AddCvInput = {
@@ -28,6 +28,7 @@ export function createProfileService(repository: ProfileRepository, store: PdfSt
       const { cvs, targetRoles } = await repository.read()
       return {
         exists: cvs.length > 0,
+        notOnMyCv: await repository.readNotOnMyCv(),
         cvs,
         targetRoles,
       }
@@ -84,6 +85,16 @@ export function createProfileService(repository: ProfileRepository, store: PdfSt
       if (!cvId) return { ok: false, error: 'Choose a CV.' }
       const done = await repository.setDefault(roleId, cvId)
       return done ? { ok: true } : { ok: false, error: 'That CV is not on this Target Role.' }
+    },
+
+    /** Replaces the "Not on my CV" text. Blank text clears it; too much text is refused and the old text stays. */
+    async saveNotOnMyCv(text: string): Promise<AddCvResult> {
+      const clean = text.trim()
+      if (clean.length > MAX_NOT_ON_MY_CV_CHARS) {
+        return { ok: false, error: `That is too long. The limit is ${MAX_NOT_ON_MY_CV_CHARS.toLocaleString('en')} characters.` }
+      }
+      await repository.saveNotOnMyCv(clean)
+      return { ok: true }
     },
 
     async getPdf(versionId: string): Promise<StoredPdf | null> {

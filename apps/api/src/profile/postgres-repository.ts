@@ -131,6 +131,19 @@ export class PostgresProfileRepository implements ProfileRepository {
     return result.rowCount === 1
   }
 
+  async readNotOnMyCv(): Promise<string> {
+    const result = await this.pool.query<{ not_on_my_cv: string }>('SELECT not_on_my_cv FROM profile_notes')
+    return result.rows[0]?.not_on_my_cv ?? ''
+  }
+
+  async saveNotOnMyCv(text: string): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO profile_notes (id, not_on_my_cv) VALUES (true, $1)
+       ON CONFLICT (id) DO UPDATE SET not_on_my_cv = EXCLUDED.not_on_my_cv`,
+      [text],
+    )
+  }
+
   async findVersion(versionId: string): Promise<{ id: string; fileName: string } | null> {
     const result = await this.pool.query<{ id: string; file_name: string }>(
       'SELECT id, file_name FROM cv_versions WHERE id = $1',

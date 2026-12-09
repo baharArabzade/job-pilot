@@ -190,7 +190,7 @@ test('each screen has its own address: /profile opens the Profile, and the nav l
     'fetch',
     vi.fn(async (url: string) => ({
       ok: true,
-      json: async () => (url === '/api/profile' ? { exists: false, cvs: [], targetRoles: [] } : { jobs }),
+      json: async () => (url === '/api/profile' ? { exists: false, notOnMyCv: '', cvs: [], targetRoles: [] } : { jobs }),
     })),
   )
 

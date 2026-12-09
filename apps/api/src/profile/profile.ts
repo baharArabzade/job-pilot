@@ -28,6 +28,8 @@ export type TargetRole = {
 export type Profile = {
   /** False until the first CV is saved. */
   exists: boolean
+  /** The shared "Not on my CV" text. Empty until the user writes something; it can be written before the first CV. */
+  notOnMyCv: string
   cvs: Cv[]
   targetRoles: TargetRole[]
 }
@@ -35,3 +37,4 @@ export type Profile = {
 // Adjustable rules live here, in one place.
 export const MAX_PDF_BYTES = 5 * 1024 * 1024
 export const MAX_CVS = 10
+export const MAX_NOT_ON_MY_CV_CHARS = 10_000

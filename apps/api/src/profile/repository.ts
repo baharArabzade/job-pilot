@@ -25,5 +25,9 @@ export interface ProfileRepository {
   addRole(id: string, name: string): Promise<boolean>
   /** Removes the role and its links to CVs. No CV is deleted. Returns false when there is no such role. */
   deleteRole(roleId: string): Promise<boolean>
+  /** The "Not on my CV" text, or '' when none was saved. */
+  readNotOnMyCv(): Promise<string>
+  /** Replaces the text. Nothing else in the Profile changes. */
+  saveNotOnMyCv(text: string): Promise<void>
   findVersion(versionId: string): Promise<{ id: string; fileName: string } | null>
 }

@@ -7,6 +7,7 @@ const version = (id: string, fileName: string) => ({ id, fileName, note: '', sav
 
 const profile: Profile = {
   exists: true,
+  notOnMyCv: '',
   cvs: [
     { id: 'cv-fe', name: 'Frontend CV', currentVersionId: 'v-fe', versions: [version('v-fe', 'frontend.pdf')], roleIds: ['r-fe'] },
     { id: 'cv-ml', name: 'ML CV', currentVersionId: 'v-ml', versions: [version('v-ml', 'ml.pdf')], roleIds: ['r-fe', 'r-ml'] },
@@ -19,6 +20,7 @@ const profile: Profile = {
 
 const emptyProfile: Profile = {
   exists: false,
+  notOnMyCv: '',
   cvs: [],
   targetRoles: [],
 }
@@ -101,6 +103,7 @@ test('"Preview the default CV" opens a bare modal with only the role\'s default 
 test('no Profile yet: the first CV is added with a suggested role and the Profile appears', async () => {
   const saved: Profile = {
     exists: true,
+    notOnMyCv: '',
       cvs: [{ id: 'cv-1', name: 'Frontend CV', currentVersionId: 'v-1', versions: [version('v-1', 'cv.pdf')], roleIds: ['r-1'] }],
     targetRoles: [{ id: 'r-1', name: 'Frontend Engineer', cvIds: ['cv-1'], defaultCvId: 'cv-1' }],
   }
@@ -219,6 +222,7 @@ test('"Make default" moves that CV to the top and marks it default', async () =>
 
 const roleOnly: Profile = {
   exists: false,
+  notOnMyCv: '',
   cvs: [],
   targetRoles: [{ id: 'r-be', name: 'Backend Engineer', cvIds: [], defaultCvId: null }],
 }
@@ -334,4 +338,33 @@ test('Cancel in the delete question deletes nothing', async () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'ML Engineer' })).toBeInTheDocument()
   expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
+})
+
+test('the "Not on my CV" box shows the saved text, and saving it leaves the CVs and roles as they are', async () => {
+  const withText: Profile = { ...profile, notOnMyCv: 'Volunteer mentor.' }
+  const after: Profile = { ...withText, notOnMyCv: 'Volunteer mentor. Speaks Dutch.' }
+  const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => ({
+    ok: true,
+    json: async () => (init?.method === 'PUT' ? after : withText),
+  }))
+  vi.stubGlobal('fetch', fetchMock)
+  render(<ProfilePage />)
+
+  const box = await screen.findByLabelText('Not on my CV text')
+  expect(box).toHaveValue('Volunteer mentor.')
+  fireEvent.change(box, { target: { value: 'Volunteer mentor. Speaks Dutch.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save text' }))
+
+  await waitFor(() => expect(screen.getByText('Saved')).toBeInTheDocument())
+  const put = fetchMock.mock.calls.find(([, init]) => init?.method === 'PUT')
+  expect(put?.[0]).toBe('/api/profile/not-on-my-cv')
+  expect(put?.[1]?.body).toBe('{"text":"Volunteer mentor. Speaks Dutch."}')
+  expect(screen.getByRole('heading', { name: 'Frontend Engineer' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Not on my CV text')).toHaveValue('Volunteer mentor. Speaks Dutch.')
+})
+
+test('the "Not on my CV" box is there before the first CV', async () => {
+  stubProfile(emptyProfile)
+  render(<ProfilePage />)
+  expect(await screen.findByLabelText('Not on my CV text')).toHaveValue('')
 })

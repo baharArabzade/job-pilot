@@ -9,10 +9,12 @@ import { createPool } from './db/pool.ts'
 import { LocalPdfStore } from './profile/pdf-store.ts'
 import { PostgresProfileRepository } from './profile/postgres-repository.ts'
 import { profileRoutes } from './profile/routes.ts'
+import { MAX_NOT_ON_MY_CV_CHARS } from './profile/profile.ts'
 import { createProfileService } from './profile/service.ts'
 
 type ProfileBody = {
   exists: boolean
+  notOnMyCv: string
   cvs: { id: string; name: string; roleIds: string[]; currentVersionId: string; versions: { id: string; fileName: string }[] }[]
   targetRoles: { id: string; name: string; cvIds: string[]; defaultCvId: string | null }[]
 }
@@ -41,7 +43,7 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
-  await pool?.query('TRUNCATE cv_target_roles, cv_versions, cvs, target_roles CASCADE')
+  await pool?.query('TRUNCATE cv_target_roles, cv_versions, cvs, target_roles, profile_notes CASCADE')
 })
 
 afterAll(async () => {
@@ -304,3 +306,68 @@ function requiredPool(): Pool {
   if (!pool) throw new Error('PostgreSQL is not ready for tests')
   return pool
 }
+
+// ---- "Not on my CV": one shared free-text box on the Profile ----
+
+async function saveNotes(app: ReturnType<typeof freshApp>, body: unknown) {
+  return app.request('/api/profile/not-on-my-cv', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+test('"Not on my CV" starts empty', async () => {
+  expect((await profile(freshApp())).notOnMyCv).toBe('')
+})
+
+test('saved "Not on my CV" text is still there after a refresh, and the save returns the refreshed Profile', async () => {
+  const saved = await saveNotes(freshApp(), { text: 'Volunteer mentor.\nSpeaks Persian and Dutch.' })
+  expect(saved.status).toBe(200)
+  expect(((await saved.json()) as ProfileBody).notOnMyCv).toBe('Volunteer mentor.\nSpeaks Persian and Dutch.')
+
+  expect((await profile(freshApp())).notOnMyCv).toBe('Volunteer mentor.\nSpeaks Persian and Dutch.')
+})
+
+test('saving again replaces the text, and saving nothing clears it', async () => {
+  await saveNotes(freshApp(), { text: 'first' })
+  await saveNotes(freshApp(), { text: 'second' })
+  expect((await profile(freshApp())).notOnMyCv).toBe('second')
+
+  await saveNotes(freshApp(), { text: '   ' })
+  expect((await profile(freshApp())).notOnMyCv).toBe('')
+})
+
+test('"Not on my CV" survives adding a CV, and adding a CV does not need it', async () => {
+  await saveNotes(freshApp(), { text: 'Open-source maintainer.' })
+  await addCv(freshApp(), { name: 'Frontend CV', roles: ['Frontend'] })
+  await addCv(freshApp(), { name: 'ML CV', roles: ['Frontend'] })
+
+  const body = await profile(freshApp())
+  expect(body.cvs).toHaveLength(2)
+  expect(body.notOnMyCv).toBe('Open-source maintainer.')
+})
+
+test('the text can be saved before the first CV, and that does not create a Profile', async () => {
+  await saveNotes(freshApp(), { text: 'Written first.' })
+  const body = await profile(freshApp())
+  expect(body.exists).toBe(false)
+  expect(body.notOnMyCv).toBe('Written first.')
+})
+
+test('text over the limit is refused with a message, and the earlier text is kept', async () => {
+  await saveNotes(freshApp(), { text: 'keep me' })
+  const tooLong = await saveNotes(freshApp(), { text: 'x'.repeat(MAX_NOT_ON_MY_CV_CHARS + 1) })
+
+  expect(tooLong.status).toBe(400)
+  expect(((await tooLong.json()) as { error: string }).error).toBe(
+    `That is too long. The limit is ${MAX_NOT_ON_MY_CV_CHARS.toLocaleString('en')} characters.`,
+  )
+  expect((await profile(freshApp())).notOnMyCv).toBe('keep me')
+})
+
+test('a request without text is refused', async () => {
+  const response = await saveNotes(freshApp(), { nope: 1 })
+  expect(response.status).toBe(400)
+  expect(((await response.json()) as { error: string }).error).toBe('Send the text as { "text": "…" }.')
+})

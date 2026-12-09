@@ -15,12 +15,15 @@ export type Cv = {
 export type TargetRole = { id: string; name: string; cvIds: string[]; defaultCvId: string | null }
 export type Profile = {
   exists: boolean
+  /** The shared "Not on my CV" text. */
+  notOnMyCv: string
   cvs: Cv[]
   targetRoles: TargetRole[]
 }
 
 /** Mirrors the API limit. The API checks it again; this only saves a round trip. */
 export const MAX_PDF_BYTES = 5 * 1024 * 1024
+export const MAX_NOT_ON_MY_CV_CHARS = 10_000
 
 /** Every Profile change answers with the refreshed Profile, so the page never has to guess. */
 async function requestProfile(url: string, init: RequestInit | undefined, fallbackMessage: string): Promise<Profile> {
@@ -45,6 +48,15 @@ export function saveCv(input: { name: string; roles: string[]; file: File; note?
   body.set('note', input.note ?? '')
   body.set('file', input.file)
   return requestProfile('/api/cvs', { method: 'POST', body }, 'The CV could not be saved.')
+}
+
+/** Replaces the "Not on my CV" text. Throws with the API's own message when it refuses. */
+export function saveNotOnMyCv(text: string): Promise<Profile> {
+  return requestProfile(
+    '/api/profile/not-on-my-cv',
+    jsonRequest('PUT', { text }),
+    'The text could not be saved.',
+  )
 }
 
 /** Adds a Target Role on its own, with no CV yet. */

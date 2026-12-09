@@ -384,3 +384,8 @@ nav.side .brand {
 .emptystate > .ds-button {
   margin-top: 0.7rem;
 }
+
+/* NotOnMyCvCard (features/profile/not-on-my-cv-card.tsx): the padding inside its card. */
+.notes-form {
+  padding: var(--space-lg);
+}

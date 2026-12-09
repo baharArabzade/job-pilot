@@ -61,3 +61,10 @@ CREATE TABLE IF NOT EXISTS cv_target_roles (
   PRIMARY KEY (cv_id, role_id)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS cv_target_roles_one_default ON cv_target_roles (role_id) WHERE is_default;
+
+-- "Not on my CV": one shared free-text box for facts the CVs leave out. There is only ever one
+-- row (the check keeps it that way). Saving or adding a CV never touches it.
+CREATE TABLE IF NOT EXISTS profile_notes (
+  id BOOLEAN PRIMARY KEY DEFAULT true CHECK (id),
+  not_on_my_cv TEXT NOT NULL DEFAULT ''
+);
