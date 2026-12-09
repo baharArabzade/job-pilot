@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<!--
+  PROTOTYPE, throw away after ticket #31 is closed and #22 is built.
+  Question: does the Profile model feel right? Several CVs, each with unchangeable
+  versions (PDF + optional note), tagged with Target Roles, one default,
+  one shared "Not on my CV" box. In memory only: a refresh resets everything.
+  Styled with the same tokens as apps/web/src/App.css so it sits in the real app's shell.
+  The upload progress is simulated. No text is shown or edited on this page.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PROTOTYPE · Profile with several CVs</title>
+  <style>
+    /* ---- tokens copied from apps/web/src/App.css ---- */
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: #eceff3; color: #15202b; font: 14px/1.4 ui-sans-serif, system-ui, sans-serif; padding-top: 4.6rem; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    h2, h3, p { margin: 0; }
+    a { color: #3d5a80; }
+    a:focus-visible, button:focus-visible { outline: 2px solid #3d5a80; outline-offset: 2px; }
+    .desk { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); width: 100%; min-height: calc(100vh - 4.6rem); }
+    nav.side { background: #1c2834; color: #d5dde6; padding: 1rem 0.75rem; display: flex; flex-direction: column; gap: 0.25rem; }
+    nav.side .brand { color: #fff; font-weight: 650; padding: 0.3rem 0.55rem 0.8rem; }
+    nav.side button { text-align: left; border: 0; background: transparent; color: inherit; border-radius: 8px; padding: 0.5rem 0.55rem; }
+    nav.side button[aria-current='page'], nav.side button:hover { background: #2c3d4e; color: #fff; }
+    .listpane { min-width: 0; background: #f7f8fa; padding: 0.85rem 1rem 2rem; display: grid; gap: 0.85rem; align-content: start; }
+    .jobcol { min-width: 0; background: #fff; border: 1px solid #d9dee5; border-radius: 12px; }
+    .listhead { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.7rem 0.75rem; border-bottom: 1px solid #d9dee5; background: #f7f8fa; border-radius: 12px 12px 0 0; }
+    .listhead .tools { display: flex; gap: 0.35rem; align-items: center; }
+    .listhead button, .mini { border: 1px solid #c5ced8; background: #fff; border-radius: 6px; padding: 0.3rem 0.5rem; font: 12px/1 ui-sans-serif, system-ui, sans-serif; }
+    .listhead .addjob { display: inline-flex; align-items: center; gap: 0.35rem; border-color: #2f5d8c; background: #2f5d8c; color: #fff; border-radius: 8px; padding: 0.4rem 0.7rem; }
+    .listhead .addjob:hover { background: #24496e; border-color: #24496e; }
+    .listhead .addjob:disabled { opacity: 0.45; cursor: not-allowed; }
+    .listhead .addjob svg { width: 16px; height: 16px; }
+    .row { display: flex; align-items: center; width: 100%; border-bottom: 1px solid #e6eaef; background: transparent; }
+    .row:last-child { border-bottom: 0; }
+    .rowmain { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; padding: 0.65rem 0.5rem 0.65rem 0.75rem; }
+    .row h2 { font-size: 0.95rem; font-weight: 650; }
+    .meta { color: #5c6b7a; margin-top: 0.15rem; }
+    .empty { padding: 1rem 0.85rem; color: #5c6b7a; }
+    .note { color: #5c6b7a; font-size: 12px; margin-top: 0.35rem; }
+    .detailpane { background: #fff; min-width: 0; }
+    .jobpage { min-height: calc(100vh - 4.6rem); }
+    .jobpage .jobbody { padding: 1.2rem 1.4rem 3rem; max-width: 62rem; }
+    .jobtop { display: flex; align-items: center; justify-content: space-between; }
+    .jobpage h2 { font-size: 1.75rem; margin-top: 0.8rem; }
+    .field { display: grid; gap: 0.3rem; margin: 0.85rem 0; }
+    .field > span { color: #5c6b7a; font-size: 13px; }
+    .field input, .field textarea { width: 100%; padding: 0.65rem 0.7rem; border: 1px solid #c5ced8; border-radius: 8px; background: #fff; color: inherit; font: inherit; }
+    .field textarea { min-height: 8rem; resize: vertical; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.85rem; }
+    .btn { border: 1px solid #1c2834; background: #1c2834; color: #fff; border-radius: 999px; padding: 0.55rem 0.95rem; }
+    .btn.ghost { background: transparent; color: #1c2834; }
+    .btn.danger { color: #b42318; border-color: #b42318; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .banner { margin-top: 0.85rem; padding: 0.7rem 0.85rem; background: #e7eef8; border: 1px solid #c5d4e8; border-radius: 10px; }
+    .banner .btn { margin-left: 0.4rem; }
+    .fcard { background: #fff; border: 1px solid #d9dee5; border-radius: 12px; padding: 0.7rem 0.8rem; }
+    .fcard h3 { font-size: 13px; }
+    .chip { display: inline-flex; align-items: center; gap: 0.35rem; border: 0; background: #eef2f6; color: #15202b; border-radius: 999px; padding: 0.15rem 0.55rem; font: 12px/1.3 ui-sans-serif, system-ui, sans-serif; margin-left: 0.35rem; vertical-align: 1px; }
+    .chip.blue { background: #e7eef8; color: #2f5d8c; }
+    /* role tags and version buttons reuse the .quick look from the Filters */
+    .quick { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem; }
+    .quick label, .quick button { border: 1px solid #c5ced8; background: #fff; border-radius: 999px; padding: 0.28rem 0.55rem; font: 12px/1 ui-sans-serif, system-ui, sans-serif; display: inline-flex; gap: 0.3rem; align-items: center; white-space: nowrap; width: auto; }
+    .quick label:has(input:checked) { background: #1c2834; color: #fff; border-color: #1c2834; }
+    .quick input { margin: 0; }
+    .versions button { text-align: left; border-radius: 8px; line-height: 1.3; padding: 0.4rem 0.55rem; }
+    .versions button small { display: block; color: #5c6b7a; }
+    .versions button[aria-current='true'] { background: #e7eef8; border-color: #2f5d8c; }
+    .section { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid #e6eaef; }
+    .section h3 { font-size: 1rem; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-top: 0.8rem; align-items: start; }
+    .preview { border: 1px solid #c5ced8; border-radius: 8px; overflow: hidden; background: #eceff3; min-height: 22rem; margin-top: 0.4rem; }
+    .preview iframe { width: 100%; height: 30rem; border: 0; display: block; }
+    .fakepdf { margin: 1rem; padding: 1.2rem; background: #fff; box-shadow: 0 2px 10px rgba(21, 32, 43, .15); font: 11px/1.5 Georgia, serif; white-space: pre-wrap; min-height: 20rem; }
+    .fakepdf em { display: block; margin-bottom: 0.6rem; font: 11px ui-sans-serif, sans-serif; color: #5c6b7a; }
+    .mono textarea { min-height: 22rem; font: 13px/1.45 ui-monospace, Menlo, monospace; }
+    .mono textarea[readonly] { background: #f7f8fa; }
+    /* upload */
+    .btn.small { padding: 0.4rem 0.8rem; font-size: 13px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .dropzone { position: relative; display: grid; justify-items: center; gap: 0.2rem; text-align: center; padding: 1.6rem 1rem; margin-top: 0.85rem; border: 2px dashed #c5ced8; border-radius: 12px; background: #f7f8fa; cursor: pointer; }
+    .dropzone:hover, .dropzone.over { background: #e7eef8; border-color: #2f5d8c; }
+    .dropzone:focus-within { outline: 2px solid #3d5a80; outline-offset: 2px; }
+    .dropzone svg { width: 32px; height: 32px; color: #2f5d8c; }
+    .dropzone b { font-size: 14px; }
+    .dropzone u { color: #2f5d8c; }
+    .dropzone .note { margin: 0; }
+    .dropzone.compact { grid-auto-flow: column; justify-content: center; gap: 0.6rem; padding: 0.8rem 1rem; margin-top: 0; }
+    .dropzone.compact svg { width: 22px; height: 22px; }
+    .filecard { display: flex; align-items: center; gap: 0.7rem; margin-top: 0.85rem; padding: 0.7rem 0.8rem; border: 1px solid #d9dee5; border-radius: 12px; background: #fff; }
+    .filecard .icon { flex: none; width: 34px; height: 42px; border-radius: 6px; background: #fdeceb; color: #b42318; display: grid; place-items: center; font: 700 11px ui-sans-serif, system-ui, sans-serif; }
+    .filecard .info { flex: 1; min-width: 0; }
+    .filecard .name { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .filecard .note { margin: 0.1rem 0 0; }
+    .bar { height: 6px; border-radius: 999px; background: #e6eaef; overflow: hidden; margin-top: 0.45rem; }
+    .bar i { display: block; height: 100%; width: 0; background: #2f5d8c; transition: width 0.1s linear; }
+    .ok { color: #0d7a4f; }
+    .err { color: #b42318; font-size: 13px; margin-top: 0.5rem; }
+    table { border-collapse: collapse; width: 100%; margin-top: 0.4rem; }
+    td, th { text-align: left; padding: 0.4rem 0.3rem; border-bottom: 1px solid #e6eaef; }
+    th { color: #5c6b7a; font-weight: 500; font-size: 12px; }
+    tr:last-child td { border-bottom: 0; }
+    @media (max-width: 900px) {
+      .desk { grid-template-columns: minmax(0, 1fr); }
+      nav.side { flex-direction: row; flex-wrap: wrap; align-items: center; }
+      nav.side .brand { padding: 0.2rem 0.4rem; }
+      .two { grid-template-columns: 1fr; }
+    }
+
+    /* ---- prototype chrome, not part of the app ---- */
+    .proto-state { position: fixed; z-index: 10; top: 0; left: 0; right: 0; height: 4.2rem; background: #141414; color: #d6ff6b; font: 11px/1.35 ui-monospace, Menlo, monospace; padding: 0.4rem 0.7rem; display: flex; gap: 0.7rem; }
+    .proto-state pre { margin: 0; flex: 1; overflow: auto; white-space: pre; }
+    .proto-state button { flex: none; align-self: flex-start; border: 1px solid #d6ff6b; background: none; color: #d6ff6b; border-radius: 999px; padding: 0.25rem 0.6rem; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="proto-state">
+    <pre id="state" aria-live="polite"></pre>
+    <button type="button" id="reset">Reset sample data</button>
+  </div>
+  <div id="root"></div>
+
+<script>
+  const ROLES = ["Software engineer", "Frontend", "Full-stack", "Junior-friendly ML"];
+  const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 4h2v7h7v2h-7v7h-2v-7H4v-2h7V4Z"/></svg>';
+
+  let nextId = 100;
+  const uid = (p) => p + (++nextId);
+  const today = () => new Date().toISOString().slice(0, 10);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function seed() {
+    return {
+      cvs: [
+        { id: "cv1", name: "Frontend CV", roles: ["Frontend", "Software engineer"], archived: false, currentVersionId: "v1b",
+          versions: [
+            { id: "v1a", pdf: null, pdfName: "frontend-flowcv.pdf", note: "first export from FlowCV", savedAt: "2026-11-02" },
+            { id: "v1b", pdf: null, pdfName: "frontend-flowcv-v2.pdf", note: "added settings flow", savedAt: "2026-11-20" } ] },
+        { id: "cv2", name: "ML CV", roles: ["Junior-friendly ML"], archived: false, currentVersionId: "v2a",
+          versions: [ { id: "v2a", pdf: null, pdfName: "ml-flowcv.pdf", note: "", savedAt: "2026-11-25" } ] },
+      ],
+      defaultCvId: "cv1",
+      extras: "",               // saved text of "Not on my CV"
+      extrasDraft: "",
+      editingExtras: false,
+      view: "profile",          // profile | cv | add
+      selectedId: "cv1",
+      viewVersionId: null,      // null = the current version
+      adding: null,             // { name, pdf, pdfName, pdfSize }
+      draft: null,              // { pdf, pdfName, pdfSize, note }
+      showArchived: false,
+      editing: false,           // the CV page's upload panel is open
+      upload: null,             // { ctx, name, size, url, progress, status, error } during an upload
+      message: "",
+    };
+  }
+  let S = seed();
+
+  const live = () => S.cvs.filter((c) => !c.archived);
+  const cvById = (id) => S.cvs.find((c) => c.id === id);
+  const currentVersion = (cv) => cv.versions.find((v) => v.id === cv.currentVersionId);
+  const viewedVersion = (cv) => cv.versions.find((v) => v.id === (S.viewVersionId || cv.currentVersionId));
+  const hasProfile = () => live().length > 0;
+
+  function previewHtml(v, draftPdf) {
+    const pdf = draftPdf || v;
+    if (pdf.pdf) return `<div class="preview"><iframe title="PDF preview" src="${esc(pdf.pdf)}"></iframe></div>`;
+    return `<div class="preview"><div class="fakepdf"><em>Sample version, no real PDF attached (${esc(pdf.pdfName)}). Upload a real PDF to see the browser preview.</em></div></div>`;
+  }
+
+  /* ---------- Profile page: looks like the Jobs list ---------- */
+  function profilePage() {
+    const rows = live().map((c) => {
+      const v = currentVersion(c);
+      const isDef = c.id === S.defaultCvId;
+      return `<div class="row"><button class="rowmain" type="button" data-action="open" data-id="${c.id}">
+        <h2>${esc(c.name)}${isDef ? '<span class="chip blue">default</span>' : ""}</h2>
+        <p class="meta">${c.roles.length ? esc(c.roles.join(" · ")) : "No Target Role tags"} · ${c.versions.length} version${c.versions.length > 1 ? "s" : ""} · saved ${esc(v.savedAt)}</p></button></div>`;
+    }).join("");
+    const arch = S.cvs.filter((c) => c.archived);
+    const archRows = S.showArchived ? arch.map((c) => `<div class="row"><div class="rowmain"><h2>${esc(c.name)}<span class="chip">archived</span></h2><p class="meta">${c.versions.length} versions kept for old letters</p></div>
+      <button class="mini" style="margin-right:.75rem" data-action="restore" data-id="${c.id}">Restore</button></div>`).join("") : "";
+    return `<section class="listpane">
+      ${S.message ? `<p class="banner" style="margin:0">${esc(S.message)}</p>` : ""}
+      ${!hasProfile() ? '<p class="banner" style="margin:0">There is no Profile yet, so no Match Score and no Cover Letter. Add your first CV.</p>' : ""}
+      <div class="jobcol"><div class="listhead"><strong>${live().length} CV${live().length === 1 ? "" : "s"}</strong>
+        <div class="tools">${arch.length ? `<button type="button" data-action="toggle-archived">${S.showArchived ? "Hide" : "Show"} archived (${arch.length})</button>` : ""}
+        <button class="addjob" type="button" data-action="add" ${live().length >= 10 ? "disabled" : ""}>${PLUS}Add CV</button></div></div>
+        <div class="rows">${rows || '<p class="empty">No CVs yet.</p>'}${archRows}</div></div>
+      ${hasProfile() ? `
+      <div class="fcard"><div class="listhead" style="padding:0;border:0;background:none"><h3 style="font-size:14px">Not on my CV</h3>
+          ${S.editingExtras ? "" : '<button class="mini" type="button" data-action="edit-extras">Edit</button>'}</div>
+        <p class="note">Anything you have done that your CVs leave out, like AWS. Shared by every CV.</p>
+        ${S.editingExtras
+          ? `<label class="field" style="margin-bottom:0"><textarea id="extras" aria-label="Not on my CV">${esc(S.extrasDraft)}</textarea></label>
+             <div class="row-actions"><button class="btn" type="button" data-action="save-extras">Save</button><button class="btn ghost" type="button" data-action="cancel-extras">Cancel</button></div>`
+          : S.extras ? `<p style="white-space:pre-wrap;margin-top:0.6rem">${esc(S.extras)}</p>` : '<p class="note">Nothing added yet.</p>'}</div>` : ""}
+    </section>`;
+  }
+
+  /* ---------- Add CV page: looks like Add a Manual Job ---------- */
+  function addPage() {
+    const a = S.adding, first = live().length === 0;
+    return `<section class="detailpane jobpage"><div class="jobbody">
+      <button class="mini" type="button" data-action="back">← Profile</button>
+      <h2>Add a CV</h2>
+      <p class="note">Every CV starts from a PDF. Max 5 MB.</p>
+      <label class="field"><span>Name (you choose, e.g. "Full-stack CV")</span><input type="text" id="add-name" value="${esc(a.name)}" /></label>
+      ${uploadHtml("add")}
+      ${a.pdf ? `<div style="margin-top:1rem"><h3>PDF preview</h3>${previewHtml({ pdf: a.pdf, pdfName: a.pdfName })}</div>` : ""}
+      ${first ? '<p class="banner">This is your first CV, so it becomes the default. Saving it creates your Profile.</p>' : ""}
+      <div class="row-actions"><button class="btn" data-action="save-new" ${a.pdf && a.name.trim() ? "" : "disabled"}>Save CV</button><button class="btn ghost" data-action="back">Cancel</button></div>
+    </div></section>`;
+  }
+
+  /* ---------- CV page: looks like a Job's detail page ---------- */
+  function cvPage() {
+    const cv = cvById(S.selectedId);
+    if (!cv || cv.archived) return `<section class="listpane"><p class="empty">Pick a CV on the Profile page.</p></section>`;
+    const isDef = cv.id === S.defaultCvId;
+    const viewing = viewedVersion(cv);
+    const isCurrent = viewing.id === cv.currentVersionId;
+    const d = S.draft;
+    const dirty = isCurrent && d && d.pdf;
+    const shown = isCurrent && d && d.pdf ? { pdf: d.pdf, pdfName: d.pdfName } : viewing;
+    const block = isDef ? (live().length > 1 ? "Make another CV the default before archiving this one." : "Your only CV can't be archived: that would leave no Profile.") : "";
+    const dl = isCurrent && d && d.pdf ? d.pdf : viewing.pdf;
+    return `<section class="detailpane jobpage jobdetail"><div class="jobbody">
+      <div class="jobtop"><button class="mini" type="button" data-action="back">← Profile</button>
+        <button class="btn ghost danger" style="padding:0.4rem 0.8rem" data-action="archive" ${block ? "disabled" : ""}>Archive CV</button></div>
+      <h2>${esc(cv.name)}${isDef ? '<span class="chip blue" style="font-size:12px">default</span>' : ""}</h2>
+      <p class="meta">${cv.versions.length} version${cv.versions.length > 1 ? "s" : ""}${block ? " · " + esc(block) : ""}</p>
+      ${S.message ? `<p class="banner">${esc(S.message)}</p>` : ""}
+      <label class="field"><span>CV name</span><input type="text" id="cv-name" value="${esc(cv.name)}" /></label>
+      <div class="field"><span>Target Roles this CV is for. A role belongs to at most one CV: ticking it here takes it from the other CV.</span>
+        <div class="quick">${ROLES.map((r) => {
+          const owner = live().find((c) => c.roles.includes(r));
+          const t = owner && owner.id !== cv.id ? ` title="Now on ${esc(owner.name)}. Ticking moves it here."` : "";
+          return `<label${t}><input type="checkbox" data-role="${esc(r)}" ${cv.roles.includes(r) ? "checked" : ""}/> ${esc(r)}</label>`; }).join("")}</div></div>
+      ${isDef ? '<p class="note">This is the default CV: used when a Job\'s Target Role has no tagged CV.</p>' : '<div class="row-actions"><button class="btn ghost" data-action="make-default">Make default</button></div>'}
+
+      <div class="section"><h3>Versions</h3>
+        <p class="note">Every save is a new version that never changes. Letters and Applications point at the exact version used.</p>
+        <div class="quick versions">${[...cv.versions].reverse().map((v, i) => `<button type="button" data-action="view" data-id="${v.id}" ${v.id === viewing.id ? 'aria-current="true"' : ""}>v${cv.versions.length - i}${v.id === cv.currentVersionId ? " · current" : ""}<small>${esc(v.savedAt)}${v.note ? " · " + esc(v.note) : ""}</small></button>`).join("")}</div>
+        ${!isCurrent ? `<p class="banner">You are looking at an older version (read-only).<button class="btn" data-action="make-current">Make this version current</button><button class="btn ghost" data-action="view" data-id="${cv.currentVersionId}">Back to current</button></p>` : ""}
+        <div style="margin-top:0.8rem"><h3>PDF · ${esc(shown.pdfName)}</h3>${previewHtml(viewing, shown.pdf ? shown : null)}
+          <div class="row-actions">${dl ? `<a class="btn ghost" style="text-decoration:none;margin:0" download="${esc(shown.pdfName)}" href="${esc(dl)}">Download PDF</a>` : '<span class="note" style="margin:0">Download works for a real uploaded PDF.</span>'}
+            ${isCurrent && !S.editing ? '<button class="btn ghost" data-action="edit">Edit</button>' : ""}</div></div>
+        ${isCurrent && S.editing ? `<div style="margin-top:1rem">${uploadHtml("cv", true)}
+          <div class="row-actions">
+          <input type="text" id="cv-note" placeholder="Optional note, e.g. added Nuxt project" value="${esc(d ? d.note : "")}" style="width:20rem;max-width:100%;padding:0.55rem 0.7rem;border:1px solid #c5ced8;border-radius:8px;font:inherit" />
+          <button class="btn" data-action="save-version" ${dirty ? "" : "disabled"}>Save</button>
+          <button class="btn ghost" data-action="cancel-edit">Cancel</button></div></div>` : ""}
+      </div>
+    </div></section>`;
+  }
+
+  function render() {
+    const page = S.view === "add" && S.adding ? addPage() : S.view === "cv" ? cvPage() : profilePage();
+    document.getElementById("root").innerHTML = `<div class="desk">
+      <nav class="side" aria-label="Sections"><div class="brand">job-pilot</div>
+        <button type="button" aria-disabled="true">Jobs</button>
+        <button type="button" aria-current="page" data-action="back">Profile</button>
+        <button type="button" aria-disabled="true">Tracker</button></nav>${page}</div>`;
+    if (S.editingExtras && S.view === "profile") { const ta = document.getElementById("extras"); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
+    renderState();
+  }
+
+  function renderState() {
+    document.getElementById("state").textContent = JSON.stringify({
+      page: S.view, profileExists: hasProfile(), defaultCv: (cvById(S.defaultCvId) || {}).name || null,
+      cvs: S.cvs.map((c) => ({ name: c.name, archived: c.archived, roles: c.roles, versions: c.versions.length, current: c.currentVersionId })),
+      extrasLength: S.extras.length, draftOpen: Boolean(S.draft || S.adding),
+    }, null, 1);
+  }
+
+  /* ---------- upload: drop zone, checks, simulated "reading" progress ---------- */
+  const UP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3 7 8h3.5v6h3V8H17l-5-5Zm-7 14v4h14v-4h-2v2H7v-2H5Z"/></svg>';
+  const fmtSize = (n) => (n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+  let upTimer = null;
+
+  function chosenFile(ctx) {
+    if (ctx === "add") return S.adding && S.adding.pdf ? { name: S.adding.pdfName, size: S.adding.pdfSize } : null;
+    return S.draft && S.draft.pdf ? { name: S.draft.pdfName, size: S.draft.pdfSize } : null;
+  }
+
+  function uploadHtml(ctx, compact) {
+    const u = S.upload && S.upload.ctx === ctx ? S.upload : null;
+    if (u && u.status === "reading") {
+      return `<div class="filecard"><div class="icon">PDF</div><div class="info"><div class="name">${esc(u.name)}</div>
+        <p class="note">Uploading… <span class="pct">${Math.round(u.progress)}%</span> · ${fmtSize(u.size)}</p>
+        <div class="bar" role="progressbar" aria-label="Uploading PDF" aria-valuemin="0" aria-valuemax="100"><i style="width:${u.progress}%"></i></div></div></div>`;
+    }
+    const f = chosenFile(ctx);
+    const input = (id) => `<input class="sr" type="file" id="${id}" data-ctx="${ctx}" accept="application/pdf,.pdf" />`;
+    if (f) {
+      return `<div class="filecard"><div class="icon">PDF</div><div class="info"><div class="name">${esc(f.name)}</div>
+        <p class="note ok">✓ Uploaded${f.size ? " · " + fmtSize(f.size) : ""}</p></div>
+        <label class="btn ghost small" style="cursor:pointer">Replace${input("file-" + ctx)}</label>
+        <button type="button" class="btn ghost danger small" data-action="remove-file" data-ctx="${ctx}">Remove</button></div>`;
+    }
+    return `<label class="dropzone${compact ? " compact" : ""}" data-drop="${ctx}">${UP_ICON}
+      <span><b>${compact ? "Upload a new PDF" : "Drag a PDF here"}</b> <span class="note" style="display:inline">${compact ? "drag it here or " : "or "}<u>browse</u></span></span>
+      <span class="note">PDF only, up to 5 MB</span>${input("file-" + ctx)}</label>
+      ${u && u.error ? `<p class="err" role="alert">${esc(u.error)}</p>` : ""}`;
+  }
+
+  function uploadStart(file, ctx) {
+    clearInterval(upTimer);
+    if (!file) return;
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    if (!isPdf) { S.upload = { ctx, status: "error", error: `"${file.name}" is not a PDF. Only PDF files are accepted.` }; return render(); }
+    if (file.size > 5 * 1024 * 1024) { S.upload = { ctx, status: "error", error: `"${file.name}" is ${fmtSize(file.size)}. The limit is 5 MB.` }; return render(); }
+    S.upload = { ctx, name: file.name, size: file.size, url: URL.createObjectURL(file), progress: 0, status: "reading" };
+    render();
+    upTimer = setInterval(() => {
+      const u = S.upload;
+      if (!u) return clearInterval(upTimer);
+      u.progress = Math.min(100, u.progress + 8 + Math.random() * 14);
+      const bar = root.querySelector(".bar i"); if (bar) bar.style.width = u.progress + "%";
+      const pct = root.querySelector(".pct"); if (pct) pct.textContent = Math.round(u.progress) + "%";
+      if (u.progress >= 100) { clearInterval(upTimer); finishUpload(u); }
+    }, 120);
+  }
+
+  function finishUpload(u) {
+    if (u.ctx === "add") {
+      Object.assign(S.adding, { pdf: u.url, pdfName: u.name, pdfSize: u.size });
+      if (!S.adding.name) S.adding.name = u.name.replace(/\.pdf$/i, "");
+    } else S.draft = { pdf: u.url, pdfName: u.name, pdfSize: u.size, note: (S.draft && S.draft.note) || "" };
+    S.upload = null;
+    render();
+  }
+
+  function cancelUpload() { clearInterval(upTimer); S.upload = null; }
+
+  const root = document.getElementById("root");
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-action]");
+    if (!b) return;
+    const a = b.dataset.action, cv = cvById(S.selectedId);
+    S.message = "";
+    if (a === "back") { cancelUpload(); S.view = "profile"; S.adding = null; S.draft = null; S.editing = false; S.viewVersionId = null; }
+    else if (a === "open") { cancelUpload(); S.editingExtras = false; S.selectedId = b.dataset.id; S.view = "cv"; S.draft = null; S.editing = false; S.viewVersionId = null; }
+    else if (a === "add") { cancelUpload(); S.adding = { name: "", pdf: null, pdfName: "", pdfSize: 0 }; S.view = "add"; }
+    else if (a === "remove-file") {
+      S.upload = null;
+      if (b.dataset.ctx === "add") { Object.assign(S.adding, { pdf: null, pdfName: "", pdfSize: 0 }); }
+      else { const note = S.draft ? S.draft.note : ""; S.draft = note ? { pdf: null, pdfName: "", note } : null; }
+    }
+    else if (a === "save-new") {
+      const x = S.adding, id = uid("cv"), vid = uid("v");
+      S.cvs.push({ id, name: x.name.trim(), roles: [], archived: false, currentVersionId: vid,
+        versions: [{ id: vid, pdf: x.pdf, pdfName: x.pdfName, note: "", savedAt: today() }] });
+      if (!live().some((c) => c.id === S.defaultCvId)) S.defaultCvId = id;
+      S.selectedId = id; S.adding = null; S.view = "cv"; S.message = "Saved. Tag it with Target Roles below if you want.";
+    }
+    else if (a === "view") S.viewVersionId = b.dataset.id === cv.currentVersionId ? null : b.dataset.id;
+    else if (a === "make-current") { cv.currentVersionId = S.viewVersionId; S.viewVersionId = null; S.draft = null; S.editing = false; S.message = "Older version is current again. No version was changed or deleted."; }
+    else if (a === "save-version") {
+      const cur = currentVersion(cv), d = S.draft, vid = uid("v");
+      cv.versions.push({ id: vid, pdf: d.pdf, pdfName: d.pdfName, note: (d.note || "").trim(), savedAt: today() });
+      cv.currentVersionId = vid; S.draft = null; S.editing = false; S.message = "Saved as a new version. Earlier versions are untouched.";
+    }
+    else if (a === "edit-extras") { S.editingExtras = true; S.extrasDraft = S.extras; }
+    else if (a === "save-extras") { S.extras = S.extrasDraft.trim(); S.editingExtras = false; }
+    else if (a === "cancel-extras") S.editingExtras = false;
+    else if (a === "edit") S.editing = true;
+    else if (a === "cancel-edit") { cancelUpload(); S.editing = false; S.draft = null; }
+    else if (a === "make-default") S.defaultCvId = cv.id;
+    else if (a === "archive") { cv.archived = true; cv.roles = []; S.view = "profile"; S.message = `"${cv.name}" archived. Its roles are free again. Old letters still point at it.`; }
+    else if (a === "restore") cvById(b.dataset.id).archived = false;
+    else if (a === "toggle-archived") S.showArchived = !S.showArchived;
+    render();
+  });
+
+  root.addEventListener("change", (e) => {
+    const t = e.target, cv = cvById(S.selectedId);
+    if (t.dataset.role) {
+      const role = t.dataset.role;
+      if (t.checked) {
+        const other = live().find((c) => c.id !== cv.id && c.roles.includes(role));
+        if (other) { other.roles = other.roles.filter((r) => r !== role); S.message = `"${role}" moved from ${other.name} to ${cv.name}.`; }
+        cv.roles.push(role);
+      } else cv.roles = cv.roles.filter((r) => r !== role);
+      render();
+    } else if (t.type === "file" && t.dataset.ctx) {
+      const file = t.files[0];
+      t.value = "";
+      uploadStart(file, t.dataset.ctx);
+    } else if (t.id === "cv-name") { if (t.value.trim()) cv.name = t.value.trim(); render(); }
+  });
+
+  root.addEventListener("input", (e) => {
+    const t = e.target, cv = cvById(S.selectedId);
+    if (t.id === "add-name") { S.adding.name = t.value; const b = root.querySelector("[data-action='save-new']"); if (b) b.disabled = !(S.adding.pdf && t.value.trim()); }
+    else if (t.id === "extras") S.extrasDraft = t.value;
+    else if (t.id === "cv-note") { S.draft = S.draft || { pdf: null, pdfName: "", note: "" }; S.draft.note = t.value; }
+    renderState();
+  });
+
+  /* drag and drop onto the drop zone; a stray drop elsewhere must not open the file in the tab */
+  const zoneOf = (e) => e.target.closest && e.target.closest("[data-drop]");
+  root.addEventListener("dragover", (e) => { const z = zoneOf(e); if (z) { e.preventDefault(); z.classList.add("over"); } });
+  root.addEventListener("dragleave", (e) => { const z = zoneOf(e); if (z && !z.contains(e.relatedTarget)) z.classList.remove("over"); });
+  root.addEventListener("drop", (e) => {
+    const z = zoneOf(e);
+    if (!z) return;
+    e.preventDefault();
+    z.classList.remove("over");
+    uploadStart(e.dataTransfer.files[0], z.dataset.drop);
+  });
+  window.addEventListener("dragover", (e) => e.preventDefault());
+  window.addEventListener("drop", (e) => e.preventDefault());
+
+  document.getElementById("reset").addEventListener("click", () => { cancelUpload(); S = seed(); render(); });
+  render();
+</script>
+</body>
+</html>
