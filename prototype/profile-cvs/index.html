@@ -141,14 +141,15 @@
       // Target Roles are the tags. They have ids so renaming one keeps it on its CVs.
       roles: [{ id: "r1", name: "Software engineer" }, { id: "r2", name: "Frontend" }, { id: "r3", name: "Full-stack" }, { id: "r4", name: "Junior-friendly ML" }],
       editingRoles: false,
-      rolesDraft: [],
+      rolesDraft: [],           // [{ id, name, cvIds }] while editing
       newRole: "",
+      newRoleCvs: [],
       cvs: [
-        { id: "cv1", name: "Frontend CV", roles: ["r2", "r1"], archived: false, currentVersionId: "v1b",
+        { id: "cv1", name: "Frontend CV", roles: ["r1", "r2", "r3"], archived: false, currentVersionId: "v1b",
           versions: [
             { id: "v1a", pdf: null, pdfName: "frontend-flowcv.pdf", note: "first export from FlowCV", savedAt: "2026-11-02" },
             { id: "v1b", pdf: null, pdfName: "frontend-flowcv-v2.pdf", note: "added settings flow", savedAt: "2026-11-20" } ] },
-        { id: "cv2", name: "ML CV", roles: ["r4"], archived: false, currentVersionId: "v2a",
+        { id: "cv2", name: "ML CV", roles: ["r1", "r4"], archived: false, currentVersionId: "v2a",
           versions: [ { id: "v2a", pdf: null, pdfName: "ml-flowcv.pdf", note: "", savedAt: "2026-11-25" } ] },
       ],
       defaultCvId: "cv1",
@@ -174,13 +175,15 @@
   const viewedVersion = (cv) => cv.versions.find((v) => v.id === (S.viewVersionId || cv.currentVersionId));
   const hasProfile = () => live().length > 0;
   const roleName = (id) => (S.roles.find((r) => r.id === id) || { name: "?" }).name;
-  const roleOwner = (rid, exceptCvId) => live().find((c) => c.id !== exceptCvId && c.roles.includes(rid));
-  // Tagging a role on one CV takes it off the other CV, so a role never points at two CVs.
-  const tagRole = (cv, rid) => { const o = roleOwner(rid, cv.id); if (o) o.roles = o.roles.filter((x) => x !== rid); if (!cv.roles.includes(rid)) cv.roles.push(rid); return o; };
+  // The rule: every Target Role has at least one CV. A CV may have no Target Role.
+  const cvsOfRole = (rid) => live().filter((c) => c.roles.includes(rid));
+  const lastCvRoles = (cv) => S.roles.filter((r) => cv.roles.includes(r.id) && cvsOfRole(r.id).length === 1);
   const rolesError = () => {
     const names = S.rolesDraft.map((r) => r.name.trim().toLowerCase());
     if (names.some((n) => !n)) return "A Target Role needs a name.";
     if (new Set(names).size !== names.length) return "Two Target Roles have the same name.";
+    const bare = S.rolesDraft.find((r) => r.cvIds.length === 0);
+    if (bare) return `Pick at least one CV for "${bare.name.trim()}".`;
     return "";
   };
 
@@ -211,8 +214,8 @@
         <div class="rows">${rows || '<p class="empty">No CVs yet.</p>'}${archRows}</div></div>
       <div class="fcard"><div class="listhead" style="padding:0;border:0;background:none"><h3 style="font-size:14px">Target Roles</h3>
           ${S.editingRoles ? "" : '<button class="mini" type="button" data-action="edit-roles">Edit</button>'}</div>
-        <p class="note">The kinds of role you are looking for. You tag each CV with them.</p>
-        ${S.editingRoles ? rolesEditHtml() : `<p style="margin-top:0.5rem">${S.roles.map((r) => esc(r.name)).join(" · ") || '<span class="note">No Target Roles yet.</span>'}</p>`}</div>
+        <p class="note">The kinds of role you are looking for. Each one needs at least one CV.</p>
+        ${S.editingRoles ? rolesEditHtml() : `<div style="display:grid;gap:0.3rem;margin-top:0.6rem">${S.roles.map((r) => `<p><b style="font-weight:650">${esc(r.name)}</b> <span class="note" style="margin:0">· ${esc(cvsOfRole(r.id).map((c) => c.name).join(", "))}</span></p>`).join("") || '<span class="note">No Target Roles yet.</span>'}</div>`}</div>
       ${hasProfile() ? `
       <div class="fcard"><div class="listhead" style="padding:0;border:0;background:none"><h3 style="font-size:14px">Not on my CV</h3>
           ${S.editingExtras ? "" : '<button class="mini" type="button" data-action="edit-extras">Edit</button>'}</div>
@@ -226,12 +229,16 @@
 
   function rolesEditHtml() {
     const err = rolesError();
-    return `<div style="display:grid;gap:0.4rem;margin-top:0.6rem">
-      ${S.rolesDraft.map((r, i) => `<div style="display:flex;gap:0.4rem"><input type="text" class="rolein" data-idx="${i}" value="${esc(r.name)}" aria-label="Target Role name" style="flex:1;padding:0.5rem 0.65rem;border:1px solid #c5ced8;border-radius:8px;font:inherit" />
-        <button type="button" class="btn ghost danger small" data-action="remove-role" data-idx="${i}">Remove</button></div>`).join("")}
-      <div style="display:flex;gap:0.4rem"><input type="text" id="new-role" placeholder="New Target Role" value="${esc(S.newRole)}" style="flex:1;padding:0.5rem 0.65rem;border:1px solid #c5ced8;border-radius:8px;font:inherit" />
-        <button type="button" class="btn ghost small" data-action="add-role">Add</button></div></div>
-      <p class="note">Removing a Target Role takes it off any CV that has it. Renaming keeps it on its CVs.</p>
+    const inp = 'style="flex:1;padding:0.5rem 0.65rem;border:1px solid #c5ced8;border-radius:8px;font:inherit"';
+    const cvList = (checkedIds, attr) => `<div class="checklist" style="margin-top:0.35rem">${live().map((c) => `<label><input type="checkbox" ${attr}="${c.id}" ${checkedIds.includes(c.id) ? "checked" : ""}/> ${esc(c.name)}</label>`).join("")}</div>`;
+    return `<div style="display:grid;gap:1rem;margin-top:0.7rem">
+      ${S.rolesDraft.map((r, i) => `<div><div style="display:flex;gap:0.4rem"><input type="text" class="rolein" data-idx="${i}" value="${esc(r.name)}" aria-label="Target Role name" ${inp} />
+        <button type="button" class="btn ghost danger small" data-action="remove-role" data-idx="${i}">Remove</button></div>
+        ${cvList(r.cvIds, `data-rolecv="${i}" data-cv`)}</div>`).join("")}
+      <div style="border-top:1px solid #e6eaef;padding-top:0.8rem"><div style="display:flex;gap:0.4rem"><input type="text" id="new-role" placeholder="New Target Role" value="${esc(S.newRole)}" ${inp} />
+        <button type="button" class="btn ghost small" data-action="add-role" ${S.newRole.trim() && S.newRoleCvs.length ? "" : "disabled"}>Add</button></div>
+        <p class="note" style="margin-top:0.35rem">Pick at least one CV for the new role:</p>${cvList(S.newRoleCvs, "data-newcv")}</div></div>
+      <p class="note">Removing a Target Role only removes the tag; no CV is deleted. Renaming keeps a role's CVs.</p>
       <p class="err" id="roles-err" role="alert" style="margin-top:0.3rem">${esc(err)}</p>
       <div class="row-actions"><button class="btn" type="button" data-action="save-roles" ${err ? "disabled" : ""}>Save</button><button class="btn ghost" type="button" data-action="cancel-roles">Cancel</button></div>`;
   }
@@ -247,8 +254,7 @@
       ${uploadHtml("add")}
       ${a.pdf ? `<div style="margin-top:1rem"><h3>PDF preview</h3>${previewHtml({ pdf: a.pdf, pdfName: a.pdfName })}</div>` : ""}
       <div class="field"><span>Which Target Roles is this CV for? (optional, you can change it later)</span>
-        <div class="checklist">${S.roles.map((r) => `<label><input type="checkbox" data-add-role="${r.id}" ${a.roles.includes(r.id) ? "checked" : ""}/> ${esc(r.name)}</label>`).join("") || '<span class="note">No Target Roles yet. Add some on the Profile page.</span>'}</div>
-        ${(() => { const moves = a.roles.map((rid) => ({ rid, o: roleOwner(rid, null) })).filter((m) => m.o); return moves.length ? `<p class="note" style="margin:0.3rem 0 0">${moves.map((m) => `${esc(roleName(m.rid))} is on ${esc(m.o.name)} and will move here.`).join(" ")}</p>` : ""; })()}</div>
+        <div class="checklist">${S.roles.map((r) => `<label><input type="checkbox" data-add-role="${r.id}" ${a.roles.includes(r.id) ? "checked" : ""}/> ${esc(r.name)}</label>`).join("") || '<span class="note">No Target Roles yet. Add some on the Profile page.</span>'}</div></div>
       ${first ? '<p class="banner">This is your first CV, so it becomes the default. Saving it creates your Profile.</p>' : ""}
       <div class="row-actions"><button class="btn" data-action="save-new" ${a.pdf && a.name.trim() ? "" : "disabled"}>Save CV</button><button class="btn ghost" data-action="back">Cancel</button></div>
     </div></section>`;
@@ -264,7 +270,9 @@
     const d = S.draft;
     const dirty = isCurrent && d && d.pdf;
     const shown = isCurrent && d && d.pdf ? { pdf: d.pdf, pdfName: d.pdfName } : viewing;
-    const block = isDef ? (live().length > 1 ? "Make another CV the default before archiving this one." : "Your only CV can't be archived: that would leave no Profile.") : "";
+    const lastRoles = lastCvRoles(cv);
+    const block = isDef ? (live().length > 1 ? "Make another CV the default before archiving this one." : "Your only CV can't be archived: that would leave no Profile.")
+      : lastRoles.length ? `${lastRoles.map((r) => r.name).join(", ")} ${lastRoles.length > 1 ? "need" : "needs"} another CV before this one can be archived.` : "";
     const dl = isCurrent && d && d.pdf ? d.pdf : viewing.pdf;
     return `<section class="detailpane jobpage jobdetail"><div class="jobbody">
       <div class="jobtop"><button class="mini" type="button" data-action="back">← Profile</button>
@@ -273,12 +281,12 @@
       <p class="meta">${cv.versions.length} version${cv.versions.length > 1 ? "s" : ""}${block ? " · " + esc(block) : ""}</p>
       ${S.message ? `<p class="banner">${esc(S.message)}</p>` : ""}
       <label class="field"><span>CV name</span><input type="text" id="cv-name" value="${esc(cv.name)}" /></label>
-      <div class="field"><span>Target Roles this CV is for. A role belongs to at most one CV: ticking it here takes it from the other CV.</span>
+      <div class="field"><span>Target Roles this CV is for</span>
         <div class="checklist">${S.roles.map((r) => {
-          const owner = roleOwner(r.id, cv.id);
-          const t = owner ? ` title="Now on ${esc(owner.name)}. Ticking moves it here."` : "";
-          return `<label${t}><input type="checkbox" data-role="${r.id}" ${cv.roles.includes(r.id) ? "checked" : ""}/> ${esc(r.name)}</label>`; }).join("") || '<span class="note">No Target Roles yet. Add some on the Profile page.</span>'}</div></div>
-      ${isDef ? '<p class="note">This is the default CV: used when a Job\'s Target Role has no tagged CV.</p>' : '<div class="row-actions"><button class="btn ghost" data-action="make-default">Make default</button></div>'}
+          const only = lastRoles.some((x) => x.id === r.id);
+          return `<label><input type="checkbox" data-role="${r.id}" ${cv.roles.includes(r.id) ? "checked" : ""} ${only ? "disabled" : ""}/> ${esc(r.name)}</label>`; }).join("") || '<span class="note">No Target Roles yet. Add some on the Profile page.</span>'}</div>
+        ${lastRoles.length ? '<p class="note" style="margin:0.3rem 0 0">A greyed-out role has no other CV, so it stays on this one.</p>' : ""}</div>
+      ${isDef ? "" : '<div class="row-actions"><button class="btn ghost" data-action="make-default">Make default</button></div>'}
 
       <div class="section"><h3>Versions</h3>
         <p class="note">Every save is a new version that never changes. Letters and Applications point at the exact version used.</p>
@@ -396,10 +404,10 @@
       const created = { id, name: x.name.trim(), roles: [], archived: false, currentVersionId: vid,
         versions: [{ id: vid, pdf: x.pdf, pdfName: x.pdfName, note: "", savedAt: today() }] };
       S.cvs.push(created);
-      const moved = x.roles.map((rid) => ({ rid, from: tagRole(created, rid) })).filter((m) => m.from);
+      created.roles = [...x.roles];
       if (!live().some((c) => c.id === S.defaultCvId)) S.defaultCvId = id;
       S.selectedId = id; S.adding = null; S.view = "cv";
-      S.message = moved.length ? moved.map((m) => `"${roleName(m.rid)}" moved from ${m.from.name} to ${created.name}.`).join(" ") : "Saved.";
+      S.message = "Saved.";
     }
     else if (a === "view") S.viewVersionId = b.dataset.id === cv.currentVersionId ? null : b.dataset.id;
     else if (a === "make-current") { cv.currentVersionId = S.viewVersionId; S.viewVersionId = null; S.draft = null; S.editing = false; S.message = "Older version is current again. No version was changed or deleted."; }
@@ -408,20 +416,21 @@
       cv.versions.push({ id: vid, pdf: d.pdf, pdfName: d.pdfName, note: (d.note || "").trim(), savedAt: today() });
       cv.currentVersionId = vid; S.draft = null; S.editing = false; S.message = "Saved as a new version. Earlier versions are untouched.";
     }
-    else if (a === "edit-roles") { S.editingRoles = true; S.rolesDraft = S.roles.map((r) => ({ ...r })); S.newRole = ""; }
+    else if (a === "edit-roles") { S.editingRoles = true; S.rolesDraft = S.roles.map((r) => ({ id: r.id, name: r.name, cvIds: cvsOfRole(r.id).map((c) => c.id) })); S.newRole = ""; S.newRoleCvs = []; }
     else if (a === "cancel-roles") S.editingRoles = false;
     else if (a === "remove-role") S.rolesDraft.splice(Number(b.dataset.idx), 1);
     else if (a === "add-role") {
       const n = root.querySelector("#new-role").value.trim();
-      if (n) { S.rolesDraft.push({ id: uid("r"), name: n }); S.newRole = ""; S.focusNewRole = true; }
+      if (n && S.newRoleCvs.length) { S.rolesDraft.push({ id: uid("r"), name: n, cvIds: [...S.newRoleCvs] }); S.newRole = ""; S.newRoleCvs = []; S.focusNewRole = true; }
     }
     else if (a === "save-roles") {
       const keep = new Set(S.rolesDraft.map((r) => r.id));
       const dropped = S.roles.filter((r) => !keep.has(r.id)).map((r) => r.name);
       S.roles = S.rolesDraft.map((r) => ({ id: r.id, name: r.name.trim() }));
-      S.cvs.forEach((c) => { c.roles = c.roles.filter((rid) => keep.has(rid)); });
+      // CVs are rebuilt from the draft: a CV keeps a role only if the role lists it.
+      S.cvs.forEach((c) => { c.roles = c.archived ? [] : S.rolesDraft.filter((r) => r.cvIds.includes(c.id)).map((r) => r.id); });
       S.editingRoles = false;
-      S.message = dropped.length ? `Removed ${dropped.join(", ")}. It was taken off any CV that had it.` : "Target Roles saved.";
+      S.message = dropped.length ? `Removed ${dropped.join(", ")}. No CV was deleted.` : "Target Roles saved.";
     }
     else if (a === "edit-extras") { S.editingExtras = true; S.extrasDraft = S.extras; }
     else if (a === "save-extras") { S.extras = S.extrasDraft.trim(); S.editingExtras = false; }
@@ -429,7 +438,7 @@
     else if (a === "edit") S.editing = true;
     else if (a === "cancel-edit") { cancelUpload(); S.editing = false; S.draft = null; }
     else if (a === "make-default") S.defaultCvId = cv.id;
-    else if (a === "archive") { cv.archived = true; cv.roles = []; S.view = "profile"; S.message = `"${cv.name}" archived. Its roles are free again. Old letters still point at it.`; }
+    else if (a === "archive") { cv.archived = true; cv.roles = []; S.view = "profile"; S.message = `"${cv.name}" archived. Old letters still point at it.`; }
     else if (a === "restore") cvById(b.dataset.id).archived = false;
     else if (a === "toggle-archived") S.showArchived = !S.showArchived;
     render();
@@ -439,10 +448,15 @@
     const t = e.target, cv = cvById(S.selectedId);
     if (t.dataset.role) {
       const rid = t.dataset.role;
-      if (t.checked) {
-        const other = tagRole(cv, rid);
-        if (other) S.message = `"${roleName(rid)}" moved from ${other.name} to ${cv.name}.`;
-      } else cv.roles = cv.roles.filter((r) => r !== rid);
+      cv.roles = t.checked ? [...cv.roles.filter((r) => r !== rid), rid] : cv.roles.filter((r) => r !== rid);
+      render();
+    } else if (t.dataset.rolecv !== undefined) {
+      const r = S.rolesDraft[Number(t.dataset.rolecv)], cid = t.dataset.cv;
+      r.cvIds = t.checked ? [...r.cvIds.filter((x) => x !== cid), cid] : r.cvIds.filter((x) => x !== cid);
+      render();
+    } else if (t.dataset.newcv) {
+      const cid = t.dataset.newcv;
+      S.newRoleCvs = t.checked ? [...S.newRoleCvs.filter((x) => x !== cid), cid] : S.newRoleCvs.filter((x) => x !== cid);
       render();
     } else if (t.dataset.addRole) {
       const rid = t.dataset.addRole, list = S.adding.roles;
@@ -459,7 +473,7 @@
     const t = e.target, cv = cvById(S.selectedId);
     if (t.id === "add-name") { S.adding.name = t.value; const b = root.querySelector("[data-action='save-new']"); if (b) b.disabled = !(S.adding.pdf && t.value.trim()); }
     else if (t.id === "extras") S.extrasDraft = t.value;
-    else if (t.id === "new-role") S.newRole = t.value;
+    else if (t.id === "new-role") { S.newRole = t.value; const b = root.querySelector("[data-action='add-role']"); if (b) b.disabled = !(t.value.trim() && S.newRoleCvs.length); }
     else if (t.classList.contains("rolein")) {
       S.rolesDraft[Number(t.dataset.idx)].name = t.value;
       const err = rolesError();
