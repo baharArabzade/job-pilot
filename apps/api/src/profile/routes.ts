@@ -34,6 +34,21 @@ export function profileRoutes(profile: ProfileService) {
     },
   )
 
+  // Changes the CV's name only.
+  app.patch('/api/cvs/:cvId', async (c) => {
+    const body = (await c.req.json().catch(() => null)) as { name?: unknown } | null
+    const result = await profile.renameCv(c.req.param('cvId'), typeof body?.name === 'string' ? body.name : '')
+    if (!result.ok) return c.json({ error: result.error }, result.notFound ? 404 : 400)
+    return c.json(await profile.getProfile())
+  })
+
+  // Deletes the CV with its versions and PDFs. The roles stay.
+  app.delete('/api/cvs/:cvId', async (c) => {
+    const result = await profile.deleteCv(c.req.param('cvId'))
+    if (!result.ok) return c.json({ error: result.error }, 404)
+    return c.json(await profile.getProfile())
+  })
+
   // The shared "Not on my CV" text. Replaces the whole text; CVs and roles are not touched.
   app.put('/api/profile/not-on-my-cv', async (c) => {
     const body = (await c.req.json().catch(() => null)) as { text?: unknown } | null

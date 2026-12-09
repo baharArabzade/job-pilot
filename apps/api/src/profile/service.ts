@@ -69,6 +69,24 @@ export function createProfileService(repository: ProfileRepository, store: PdfSt
       return { ok: true }
     },
 
+    /** Only the name changes: roles, Default CV, versions and PDFs stay. */
+    async renameCv(cvId: string, rawName: string): Promise<AddCvResult & { notFound?: boolean }> {
+      const name = rawName.trim().replace(/\s+/g, ' ')
+      if (!name) return { ok: false, error: 'Give the CV a name.' }
+      const renamed = await repository.renameCv(cvId, name)
+      return renamed ? { ok: true } : { ok: false, error: 'That CV was not found.', notFound: true }
+    },
+
+    /** Removes the CV for good, with every version and PDF. Roles stay; see the repository for Default CVs. */
+    async deleteCv(cvId: string): Promise<AddCvResult> {
+      const versionIds = await repository.deleteCv(cvId)
+      if (!versionIds) return { ok: false, error: 'That CV was not found.' }
+      // Database first, files after: a row must never point at a missing file, while a leftover
+      // file with no row is harmless.
+      await Promise.all(versionIds.map((id) => store.delete(id)))
+      return { ok: true }
+    },
+
     async addRole(rawName: string): Promise<AddCvResult> {
       const name = cleanRoleNames([rawName])[0]
       if (!name) return { ok: false, error: 'Give the Target Role a name.' }

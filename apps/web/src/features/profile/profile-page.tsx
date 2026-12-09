@@ -7,12 +7,21 @@ import { Modal } from '../../shared/components/modal/modal.tsx'
 import { PlusIcon } from '../../shared/icons/plus-icon.tsx'
 import { AddCvForm } from './add-cv-form.tsx'
 import { AddRoleForm } from './add-role-form.tsx'
+import { ConfirmDeleteCv } from './confirm-delete-cv.tsx'
 import { ConfirmDeleteRole } from './confirm-delete-role.tsx'
 import { CvRow } from './cv-row.tsx'
-import { currentVersionOf, defaultVersionOf, fetchProfile, pdfFile, type Profile } from './profile.ts'
+import {
+  currentVersionOf,
+  defaultVersionOf,
+  fetchProfile,
+  pdfFile,
+  renameCv,
+  renameRole,
+  type Profile,
+} from './profile.ts'
 import { RoleModal } from './role-modal.tsx'
 import { NotOnMyCvCard } from './not-on-my-cv-card.tsx'
-import { RenameRoleForm } from './rename-role-form.tsx'
+import { RenameForm } from './rename-form.tsx'
 import { RoleRow } from './role-row.tsx'
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; profile: Profile }
@@ -26,6 +35,8 @@ type ModalState =
   | { kind: 'add-role' }
   | { kind: 'rename-role'; roleId: string }
   | { kind: 'delete-role'; roleId: string }
+  | { kind: 'rename-cv'; cvId: string }
+  | { kind: 'delete-cv'; cvId: string }
   | null
 
 /** The Profile screen: Target Roles and CVs, and the modals that act on them. */
@@ -70,6 +81,8 @@ export function ProfilePage() {
   const openRole = modal?.kind === 'role' ? roleById(modal.roleId) : undefined
   const roleToRename = modal?.kind === 'rename-role' ? roleById(modal.roleId) : undefined
   const roleToDelete = modal?.kind === 'delete-role' ? roleById(modal.roleId) : undefined
+  const cvToRename = modal?.kind === 'rename-cv' ? cvById(modal.cvId) : undefined
+  const cvToDelete = modal?.kind === 'delete-cv' ? cvById(modal.cvId) : undefined
 
   // "Preview the default CV" and a CV's own Preview open the same bare PDF modal.
   const previewRole = modal?.kind === 'preview-default' ? roleById(modal.roleId) : undefined
@@ -128,6 +141,8 @@ export function ProfilePage() {
             cv={cv}
             roleNames={cv.roleIds.flatMap((id) => roleById(id)?.name ?? [])}
             onPreview={() => setModal({ kind: 'preview-cv', cvId: cv.id })}
+            onRename={() => setModal({ kind: 'rename-cv', cvId: cv.id })}
+            onDelete={() => setModal({ kind: 'delete-cv', cvId: cv.id })}
           />
         ))}
       </ListCard>
@@ -152,13 +167,39 @@ export function ProfilePage() {
 
       {roleToRename && (
         <Modal size="sm" title="Rename Target Role" onClose={closeModal}>
-          <RenameRoleForm role={roleToRename} onSaved={saved} />
+          <RenameForm
+            label="Role name"
+            hint="Its CVs and its default CV stay as they are."
+            currentName={roleToRename.name}
+            rename={(name) => renameRole(roleToRename.id, name)}
+            failureMessage="The Target Role could not be renamed."
+            onSaved={saved}
+          />
         </Modal>
       )}
 
       {roleToDelete && (
         <Modal size="sm" label={`Delete ${roleToDelete.name}`} title="Delete this Target Role?" onClose={closeModal}>
           <ConfirmDeleteRole role={roleToDelete} onDeleted={saved} onCancel={closeModal} />
+        </Modal>
+      )}
+
+      {cvToRename && (
+        <Modal size="sm" title="Rename CV" onClose={closeModal}>
+          <RenameForm
+            label="CV name"
+            hint="Its PDF and the roles it is for stay as they are."
+            currentName={cvToRename.name}
+            rename={(name) => renameCv(cvToRename.id, name)}
+            failureMessage="The CV could not be renamed."
+            onSaved={saved}
+          />
+        </Modal>
+      )}
+
+      {cvToDelete && (
+        <Modal size="sm" label={`Delete ${cvToDelete.name}`} title="Delete this CV?" onClose={closeModal}>
+          <ConfirmDeleteCv cv={cvToDelete} profile={profile} onDeleted={saved} onCancel={closeModal} />
         </Modal>
       )}
 

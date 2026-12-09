@@ -436,3 +436,107 @@ test('a blank name, a missing name and an unknown role are refused with a messag
   expect(((await unknown.json()) as { error: string }).error).toBe('That Target Role was not found.')
   expect((await profile(freshApp())).targetRoles[0]!.name).toBe('Frontend')
 })
+
+// ---- Renaming and deleting a CV ----
+
+async function renameCv(app: ReturnType<typeof freshApp>, cvId: string, name: unknown) {
+  return app.request(`/api/cvs/${cvId}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ name }),
+  })
+}
+
+async function deleteCv(app: ReturnType<typeof freshApp>, cvId: string) {
+  return app.request(`/api/cvs/${cvId}`, { method: 'DELETE' })
+}
+
+test('renaming a CV changes only its name: roles, Default CV and PDF stay, and it survives a refresh', async () => {
+  const app = freshApp()
+  await addCv(app, { name: 'Old name', roles: ['Frontend'] })
+  const before = await profile(app)
+  const cv = before.cvs[0]!
+
+  const response = await renameCv(freshApp(), cv.id, '  New   name ')
+  expect(response.status).toBe(200)
+  expect(((await response.json()) as ProfileBody).cvs[0]!.name).toBe('New name')
+
+  const after = await profile(freshApp())
+  expect(after.cvs[0]).toMatchObject({ id: cv.id, name: 'New name', roleIds: cv.roleIds, currentVersionId: cv.currentVersionId })
+  expect(after.targetRoles[0]!.defaultCvId).toBe(cv.id)
+  expect((await freshApp().request(`/api/cv-versions/${cv.currentVersionId}/pdf`)).status).toBe(200)
+})
+
+test('a blank name, a missing name and an unknown CV are refused with a message', async () => {
+  const app = freshApp()
+  await addCv(app, { name: 'Keep me', roles: [] })
+  const cv = (await profile(app)).cvs[0]!
+
+  const blank = await renameCv(app, cv.id, '   ')
+  expect(blank.status).toBe(400)
+  expect(((await blank.json()) as { error: string }).error).toBe('Give the CV a name.')
+  expect((await renameCv(app, cv.id, undefined)).status).toBe(400)
+
+  const unknown = await renameCv(app, 'nope', 'Whatever')
+  expect(unknown.status).toBe(404)
+  expect(((await unknown.json()) as { error: string }).error).toBe('That CV was not found.')
+
+  expect((await profile(freshApp())).cvs[0]!.name).toBe('Keep me')
+})
+
+test('deleting a CV removes it, its versions and its PDF, and leaves the roles and the other CVs alone', async () => {
+  const app = freshApp()
+  await addCv(app, { name: 'Keep', roles: ['Frontend', 'ML'] })
+  await addCv(app, { name: 'Remove', roles: ['ML'] })
+  const before = await profile(app)
+  const remove = before.cvs.find((cv) => cv.name === 'Remove')!
+  expect((await app.request(`/api/cv-versions/${remove.currentVersionId}/pdf`)).status).toBe(200)
+
+  const response = await deleteCv(freshApp(), remove.id)
+  expect(response.status).toBe(200)
+
+  const after = await profile(freshApp())
+  expect(after.cvs.map((cv) => cv.name)).toEqual(['Keep'])
+  // Roles stay, even a role that would be left with no CV.
+  expect(after.targetRoles.map((role) => role.name)).toEqual(['Frontend', 'ML'])
+  expect((await freshApp().request(`/api/cv-versions/${remove.currentVersionId}/pdf`)).status).toBe(404)
+})
+
+test('deleting the Default CV of a role hands the role to its newest remaining CV; other roles are not touched', async () => {
+  const app = freshApp()
+  await addCv(app, { name: 'First', roles: ['Frontend'] })
+  await addCv(app, { name: 'Second', roles: ['Frontend'] })
+  await addCv(app, { name: 'Third', roles: ['Frontend', 'ML'] }) // default of both roles
+  const before = await profile(app)
+  const id = (name: string) => before.cvs.find((cv) => cv.name === name)!.id
+  const frontend = before.targetRoles.find((role) => role.name === 'Frontend')!
+  expect(frontend.defaultCvId).toBe(id('Third'))
+
+  await deleteCv(app, id('Third'))
+
+  const after = await profile(freshApp())
+  const afterFrontend = after.targetRoles.find((role) => role.name === 'Frontend')!
+  const afterMl = after.targetRoles.find((role) => role.name === 'ML')!
+  expect(afterFrontend.defaultCvId).toBe(id('Second'))
+  // ML had only that CV: it stays as a role with no CV and no default.
+  expect(afterMl).toMatchObject({ cvIds: [], defaultCvId: null })
+})
+
+test('deleting a CV that is not the Default CV leaves the Default CV as it was', async () => {
+  const app = freshApp()
+  await addCv(app, { name: 'Older', roles: ['Frontend'] })
+  await addCv(app, { name: 'Newer', roles: ['Frontend'] })
+  const before = await profile(app)
+  const older = before.cvs.find((cv) => cv.name === 'Older')!
+  const newer = before.cvs.find((cv) => cv.name === 'Newer')!
+
+  await deleteCv(app, older.id)
+
+  expect((await profile(freshApp())).targetRoles[0]!.defaultCvId).toBe(newer.id)
+})
+
+test('deleting a CV that does not exist says so', async () => {
+  const response = await deleteCv(freshApp(), 'nope')
+  expect(response.status).toBe(404)
+  expect(((await response.json()) as { error: string }).error).toBe('That CV was not found.')
+})

@@ -5,15 +5,32 @@ import { Inline } from '../../shared/components/inline/inline.tsx'
 import { Stack } from '../../shared/components/stack/stack.tsx'
 import { TextField } from '../../shared/components/text-field/text-field.tsx'
 import { useAction } from '../../shared/hooks/use-action.ts'
-import { renameRole, type Profile, type TargetRole } from './profile.ts'
+import type { Profile } from './profile.ts'
 
-/** Renaming changes the name only: the role keeps its CVs and its Default CV. */
-export function RenameRoleForm({ role, onSaved }: { role: TargetRole; onSaved: (profile: Profile) => void }) {
-  const [name, setName] = useState(role.name)
+/**
+ * One name field and a Save button, for renaming a Target Role or a CV. The caller says what is
+ * renamed (`label`, `hint`) and how (`rename`); renaming changes the name only.
+ */
+export function RenameForm({
+  label,
+  hint,
+  currentName,
+  rename,
+  failureMessage,
+  onSaved,
+}: {
+  label: string
+  hint: string
+  currentName: string
+  rename: (name: string) => Promise<Profile>
+  failureMessage: string
+  onSaved: (profile: Profile) => void
+}) {
+  const [name, setName] = useState(currentName)
   const { busy, error, run } = useAction()
 
   async function save() {
-    const next = await run(() => renameRole(role.id, name.trim()), 'The Target Role could not be renamed.')
+    const next = await run(() => rename(name.trim()), failureMessage)
     if (next) onSaved(next)
   }
 
@@ -27,15 +44,15 @@ export function RenameRoleForm({ role, onSaved }: { role: TargetRole; onSaved: (
     >
       <TextField
         autoFocus
-        label="Role name"
-        hint="Its CVs and its default CV stay as they are."
+        label={label}
+        hint={hint}
         value={name}
         onChange={(event) => setName(event.target.value)}
         onFocus={(event) => event.target.select()}
       />
       <InlineError message={error} />
       <Inline justify="end">
-        <Button type="submit" variant="primary" loading={busy} disabled={!name.trim() || name.trim() === role.name}>
+        <Button type="submit" variant="primary" loading={busy} disabled={!name.trim() || name.trim() === currentName}>
           Save name
         </Button>
       </Inline>

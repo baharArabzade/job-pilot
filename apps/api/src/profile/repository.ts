@@ -21,6 +21,14 @@ export interface ProfileRepository {
   addCv(cv: NewCv): Promise<void>
   /** Returns false when the CV is not on the role. Only that one role changes. */
   setDefault(roleId: string, cvId: string): Promise<boolean>
+  /** Changes only the CV's name. Returns false when there is no such CV. */
+  renameCv(cvId: string, name: string): Promise<boolean>
+  /**
+   * Removes the CV with its versions and its links to roles; the roles stay. A role that had this CV
+   * as its Default CV hands the default to its newest remaining CV (or has none). Returns the ids of
+   * the removed versions, so their PDFs can be removed too, or null when there is no such CV.
+   */
+  deleteCv(cvId: string): Promise<string[] | null>
   /** Returns false when a role with this name (any case) already exists. */
   addRole(id: string, name: string): Promise<boolean>
   /**

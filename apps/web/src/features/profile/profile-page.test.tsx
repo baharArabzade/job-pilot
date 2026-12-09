@@ -420,3 +420,82 @@ test('the API\'s message is shown when the new name is taken, and the form stays
   expect(await within(dialog).findByRole('alert')).toHaveTextContent('already a Target Role')
   expect(within(dialog).getByLabelText('Role name')).toHaveValue('ML Engineer')
 })
+
+function cvRow(name: string) {
+  return screen.getByRole('heading', { name }).closest('.ds-row') as HTMLElement
+}
+
+test('renaming a CV opens a small form with the current name, and saving shows the new name', async () => {
+  const after: Profile = { ...profile, cvs: [{ ...profile.cvs[0]!, name: 'Frontend CV 2026' }, profile.cvs[1]!] }
+  const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => ({
+    ok: true,
+    json: async () => (init?.method === 'PATCH' ? after : profile),
+  }))
+  vi.stubGlobal('fetch', fetchMock)
+  render(<ProfilePage />)
+
+  await screen.findByRole('heading', { name: 'Frontend CV' })
+  fireEvent.click(within(cvRow('Frontend CV')).getByRole('button', { name: 'Rename the CV Frontend CV' }))
+
+  const dialog = screen.getByRole('dialog', { name: 'Rename CV' })
+  const input = within(dialog).getByLabelText('CV name')
+  expect(input).toHaveValue('Frontend CV')
+  expect(within(dialog).getByRole('button', { name: 'Save name' })).toBeDisabled()
+
+  fireEvent.change(input, { target: { value: 'Frontend CV 2026' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save name' }))
+
+  expect(await screen.findByRole('heading', { name: 'Frontend CV 2026' })).toBeInTheDocument()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH')
+  expect(patch?.[0]).toBe('/api/cvs/cv-fe')
+  expect(patch?.[1]?.body).toBe('{"name":"Frontend CV 2026"}')
+})
+
+test('deleting a CV asks first, says it is for good, and only deletes after the confirmation', async () => {
+  const after: Profile = {
+    ...profile,
+    cvs: [profile.cvs[0]!],
+    targetRoles: [
+      { ...profile.targetRoles[0]!, cvIds: ['cv-fe'], defaultCvId: 'cv-fe' },
+      { ...profile.targetRoles[1]!, cvIds: [], defaultCvId: null },
+    ],
+  }
+  const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => ({
+    ok: true,
+    json: async () => (init?.method === 'DELETE' ? after : profile),
+  }))
+  vi.stubGlobal('fetch', fetchMock)
+  render(<ProfilePage />)
+
+  await screen.findByRole('heading', { name: 'ML CV' })
+  fireEvent.click(within(cvRow('ML CV')).getByRole('button', { name: 'Delete the CV ML CV' }))
+
+  const dialog = screen.getByRole('dialog', { name: 'Delete ML CV' })
+  expect(dialog).toHaveTextContent('for good')
+  // It is the default CV of both roles, so the question says what happens to them.
+  expect(dialog).toHaveTextContent('newest remaining CV')
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
+
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Delete CV' }))
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'ML CV' })).not.toBeInTheDocument())
+
+  expect(fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')?.[0]).toBe('/api/cvs/cv-ml')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  // The roles stay.
+  expect(screen.getByRole('heading', { name: 'ML Engineer' })).toBeInTheDocument()
+})
+
+test('a CV that is nobody\'s default is deleted without the default warning, and Cancel deletes nothing', async () => {
+  const fetchMock = stubProfile(profile)
+  render(<ProfilePage />)
+
+  await screen.findByRole('heading', { name: 'Frontend CV' })
+  fireEvent.click(within(cvRow('Frontend CV')).getByRole('button', { name: 'Delete the CV Frontend CV' }))
+  const dialog = screen.getByRole('dialog', { name: 'Delete Frontend CV' })
+  expect(dialog).not.toHaveTextContent('newest remaining CV')
+
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false)
+})

@@ -29,7 +29,7 @@ A named document inside the **Profile**, written for a kind of role (for example
 _Avoid_: Resume, document, template
 
 **Default CV**:
-The **CV** a **Target Role** uses unless the user picks another one. A **Target Role** that has at least one **CV** has exactly one; a **Target Role** with no **CV** has none. The last **CV** added to a **Target Role** becomes its **Default CV**; if the **Default CV** is archived or taken off the **Target Role**, the newest remaining **CV** takes over. A **CV** can be the **Default CV** of one **Target Role** and not of another.
+The **CV** a **Target Role** uses unless the user picks another one. A **Target Role** that has at least one **CV** has exactly one; a **Target Role** with no **CV** has none. The last **CV** added to a **Target Role** becomes its **Default CV**; if the **Default CV** is archived, deleted or taken off the **Target Role**, the newest remaining **CV** takes over. A **CV** can be the **Default CV** of one **Target Role** and not of another.
 _Avoid_: Primary CV, main CV, active CV
 
 **CV Version**:

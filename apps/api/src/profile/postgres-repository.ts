@@ -95,6 +95,46 @@ export class PostgresProfileRepository implements ProfileRepository {
     }
   }
 
+  async renameCv(cvId: string, name: string): Promise<boolean> {
+    const result = await this.pool.query('UPDATE cvs SET name = $2 WHERE id = $1', [cvId, name])
+    return result.rowCount === 1
+  }
+
+  async deleteCv(cvId: string): Promise<string[] | null> {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      const versions = await client.query<{ id: string }>('SELECT id FROM cv_versions WHERE cv_id = $1', [cvId])
+      const wasDefaultOf = await client.query<{ role_id: string }>(
+        'SELECT role_id FROM cv_target_roles WHERE cv_id = $1 AND is_default',
+        [cvId],
+      )
+      // Versions and role links go with the CV (ON DELETE CASCADE).
+      const deleted = await client.query('DELETE FROM cvs WHERE id = $1', [cvId])
+      if (deleted.rowCount === 0) {
+        await client.query('ROLLBACK')
+        return null
+      }
+      // Every role keeps exactly one Default CV while it has any CV: the newest one takes over.
+      for (const { role_id: roleId } of wasDefaultOf.rows) {
+        await client.query(
+          `UPDATE cv_target_roles SET is_default = true
+           WHERE role_id = $1 AND cv_id = (
+             SELECT cv_id FROM cv_target_roles WHERE role_id = $1 ORDER BY seq DESC LIMIT 1
+           )`,
+          [roleId],
+        )
+      }
+      await client.query('COMMIT')
+      return versions.rows.map((row) => row.id)
+    } catch (error) {
+      await client.query('ROLLBACK')
+      throw error
+    } finally {
+      client.release()
+    }
+  }
+
   async setDefault(roleId: string, cvId: string): Promise<boolean> {
     const client = await this.pool.connect()
     try {

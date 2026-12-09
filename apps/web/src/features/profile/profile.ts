@@ -82,6 +82,16 @@ export function deleteRole(roleId: string): Promise<Profile> {
   )
 }
 
+/** Changes a CV's name. Roles, Default CV and PDFs stay. */
+export function renameCv(cvId: string, name: string): Promise<Profile> {
+  return requestProfile(`/api/cvs/${encodeURIComponent(cvId)}`, jsonRequest('PATCH', { name }), 'The CV could not be renamed.')
+}
+
+/** Deletes a CV for good, with its versions and PDFs. Target Roles stay. */
+export function deleteCv(cvId: string): Promise<Profile> {
+  return requestProfile(`/api/cvs/${encodeURIComponent(cvId)}`, { method: 'DELETE' }, 'The CV could not be deleted.')
+}
+
 /** Makes a CV the Default CV of one Target Role. */
 export function makeDefaultCv(roleId: string, cvId: string): Promise<Profile> {
   return requestProfile(
