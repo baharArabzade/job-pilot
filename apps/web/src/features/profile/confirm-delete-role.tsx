@@ -1,6 +1,6 @@
 import { useAction } from '../../shared/hooks/use-action.ts'
-import { Button } from '../../shared/components/button.tsx'
-import { InlineError } from '../../shared/components/inline-error.tsx'
+import { Button } from '../../shared/components/button/button.tsx'
+import { InlineError } from '../../shared/components/inline-error/inline-error.tsx'
 import { cvCountLabel, deleteRole, type Profile, type TargetRole } from './profile.ts'
 
 /** Deleting a role removes the role only. Say so, so nobody thinks their CVs are going. */

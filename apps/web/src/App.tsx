@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
-import { NavItem } from './shared/components/nav-item.tsx'
+import { NavItem } from './shared/components/nav-item/nav-item.tsx'
 import { JobsRoutes } from './features/jobs/jobs-routes.tsx'
 import { ProfilePage } from './features/profile/profile-page.tsx'
 

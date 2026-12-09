@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button } from '../../shared/components/button.tsx'
+import { Button } from '../../shared/components/button/button.tsx'
 import { readJobLink, saveManualJob, type Job, type JobDraft } from './jobs.ts'
 import { PostingText } from './posting.tsx'
 

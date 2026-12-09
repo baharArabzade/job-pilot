@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAction } from '../../shared/hooks/use-action.ts'
-import { Button } from '../../shared/components/button.tsx'
-import { InlineError } from '../../shared/components/inline-error.tsx'
-import { PdfDropZone } from '../../shared/components/pdf-drop-zone.tsx'
-import { PdfPreview } from '../../shared/components/pdf-preview.tsx'
+import { Button } from '../../shared/components/button/button.tsx'
+import { InlineError } from '../../shared/components/inline-error/inline-error.tsx'
+import { PdfDropZone } from '../../shared/components/pdf-drop-zone/pdf-drop-zone.tsx'
+import { PdfPreview } from '../../shared/components/pdf-preview/pdf-preview.tsx'
 import { MAX_PDF_BYTES, nameFromFile, saveCv, type Profile } from './profile.ts'
 
 export function AddCvForm({

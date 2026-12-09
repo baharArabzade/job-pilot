@@ -1,6 +1,6 @@
-import { Button } from '../../shared/components/button.tsx'
-import { Chip, ToggleChip } from '../../shared/components/chip.tsx'
-import { MenuItem } from '../../shared/components/menu-item.tsx'
+import { Button } from '../../shared/components/button/button.tsx'
+import { Chip, ToggleChip } from '../../shared/components/chip/chip.tsx'
+import { MenuItem } from '../../shared/components/menu-item/menu-item.tsx'
 import { daysSincePosted, type Job } from './jobs.ts'
 
 export type FilterChip = {

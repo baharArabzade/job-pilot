@@ -2,8 +2,6 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { ListRow } from './list-row.tsx'
-import { MenuItem } from './menu-item.tsx'
-import { NavItem } from './nav-item.tsx'
 
 afterEach(cleanup)
 
@@ -37,26 +35,4 @@ test('a row with neither is plain text', () => {
   expect(screen.getByRole('heading', { name: 'Frontend CV' })).toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
   expect(screen.queryByRole('link')).not.toBeInTheDocument()
-})
-
-test('a menu item marks the current choice', () => {
-  render(
-    <>
-      <MenuItem selected>Posted date</MenuItem>
-      <MenuItem>Company</MenuItem>
-    </>,
-  )
-  expect(screen.getByRole('button', { name: 'Posted date' })).toHaveAttribute('aria-current', 'true')
-  expect(screen.getByRole('button', { name: 'Company' })).not.toHaveAttribute('aria-current')
-})
-
-test('a nav item without `to` is shown but disabled', () => {
-  render(
-    <MemoryRouter initialEntries={['/jobs']}>
-      <NavItem to="/jobs">Jobs</NavItem>
-      <NavItem>Tracker</NavItem>
-    </MemoryRouter>,
-  )
-  expect(screen.getByRole('link', { name: 'Jobs' })).toHaveAttribute('aria-current', 'page')
-  expect(screen.getByRole('link', { name: 'Tracker' })).toHaveAttribute('aria-disabled', 'true')
 })

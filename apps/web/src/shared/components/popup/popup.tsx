@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { CloseIcon } from '../icons/close-icon.tsx'
-import { IconButton } from './icon-button.tsx'
+import { CloseIcon } from '../../icons/close-icon.tsx'
+import { IconButton } from '../icon-button/icon-button.tsx'
 
 /**
  * One popup for the whole app: the Add CV form, the role popup and the bare PDF preview.

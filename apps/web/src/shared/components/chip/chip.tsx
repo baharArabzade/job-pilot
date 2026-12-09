@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { classNames } from '../class-names.ts'
-import { CloseIcon } from '../icons/close-icon.tsx'
+import { classNames } from '../../class-names.ts'
+import { CloseIcon } from '../../icons/close-icon.tsx'
 import './chip.css'
 
 type ChipBase = {

@@ -1,5 +1,5 @@
-import { Button } from '../../shared/components/button.tsx'
-import { ListRow } from '../../shared/components/list-row.tsx'
+import { Button } from '../../shared/components/button/button.tsx'
+import { ListRow } from '../../shared/components/list-row/list-row.tsx'
 import { currentVersionOf, type Cv } from './profile.ts'
 
 /** One CV in the list: its name, the roles it is for (quiet gray), and a Preview button. */

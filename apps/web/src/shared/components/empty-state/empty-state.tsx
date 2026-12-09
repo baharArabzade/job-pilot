@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { DocumentEmptyIllustration } from '../illustrations/document-empty-illustration.tsx'
+import { DocumentEmptyIllustration } from '../../illustrations/document-empty-illustration.tsx'
 
 /**
  * The same "nothing here yet" block everywhere: a picture, one line saying what is

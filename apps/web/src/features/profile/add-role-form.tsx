@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAction } from '../../shared/hooks/use-action.ts'
-import { Button } from '../../shared/components/button.tsx'
-import { InlineError } from '../../shared/components/inline-error.tsx'
+import { Button } from '../../shared/components/button/button.tsx'
+import { InlineError } from '../../shared/components/inline-error/inline-error.tsx'
 import { addRole, type Profile } from './profile.ts'
 
 export function AddRoleForm({ onSaved }: { onSaved: (profile: Profile) => void }) {
