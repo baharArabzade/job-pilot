@@ -9,3 +9,6 @@ build/
 .aws-sam/
 cdk.out/
 .worktrees/
+
+# CV PDFs saved by the local API
+.data/

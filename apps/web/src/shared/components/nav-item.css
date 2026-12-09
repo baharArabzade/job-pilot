@@ -1,0 +1,24 @@
+.ds-navitem {
+  display: block;
+  padding: 0.5rem 0.55rem;
+  border-radius: var(--radius-control);
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.ds-navitem:hover,
+.ds-navitem[aria-current='page'] {
+  background: #2c3d4e;
+  color: #fff;
+}
+
+.ds-navitem.is-disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ds-navitem.is-disabled:hover {
+  background: transparent;
+  color: inherit;
+}

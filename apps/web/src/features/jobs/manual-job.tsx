@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from '../../shared/components/button.tsx'
 import { readJobLink, saveManualJob, type Job, type JobDraft } from './jobs.ts'
 import { PostingText } from './posting.tsx'
 
@@ -63,9 +64,9 @@ export function ManualJob({ onBack, onAdded }: { onBack: () => void; onAdded: (j
   return (
     <section className="detailpane span-rest jobpage">
       <div className="jobbody">
-        <button className="mini" type="button" onClick={onBack}>
+        <Button size="sm" onClick={onBack}>
           ← Jobs
-        </button>
+        </Button>
         <h2>Add a Manual Job</h2>
         <p className="note">
           Paste a link. A LinkedIn job link is read for you. If a page cannot be read, paste the text.
@@ -80,12 +81,11 @@ export function ManualJob({ onBack, onAdded }: { onBack: () => void; onAdded: (j
           />
         </label>
         <div className="row-actions">
-          <button className="btn" type="button" disabled={busy} onClick={() => void readLink()}>
+          <Button variant="primary" loading={busy} onClick={() => void readLink()}>
             Read link
-          </button>
-          <button
-            className="btn ghost"
-            type="button"
+          </Button>
+          <Button
+            variant="secondary"
             onClick={() =>
               setPhase({
                 kind: 'paste',
@@ -102,7 +102,7 @@ export function ManualJob({ onBack, onAdded }: { onBack: () => void; onAdded: (j
             }
           >
             Paste the text instead
-          </button>
+          </Button>
         </div>
         {phase.kind === 'link' && phase.message && <p className="banner">{phase.message}</p>}
         {error && (
@@ -181,9 +181,9 @@ function DraftForm({
           />
         </label>
       )}
-      <button className="btn" type="button" disabled={busy} onClick={onAdd}>
+      <Button variant="primary" loading={busy} onClick={onAdd}>
         Add the Job
-      </button>
+      </Button>
     </>
   )
 }

@@ -1,0 +1,29 @@
+import type { Cv, TargetRole } from './profile.ts'
+
+export type NewCv = {
+  cvId: string
+  versionId: string
+  name: string
+  fileName: string
+  note: string
+  /** Already trimmed and without duplicates. Roles that do not exist yet are created. */
+  roleNames: string[]
+}
+
+export interface ProfileRepository {
+  /** Active CVs and every Target Role, including roles that have no CV yet. */
+  read(): Promise<{ cvs: Cv[]; targetRoles: TargetRole[] }>
+  countCvs(): Promise<number>
+  /**
+   * Saves the CV, its first version, and its roles in one step. For every role it joins,
+   * the new CV becomes that role's Default CV.
+   */
+  addCv(cv: NewCv): Promise<void>
+  /** Returns false when the CV is not on the role. Only that one role changes. */
+  setDefault(roleId: string, cvId: string): Promise<boolean>
+  /** Returns false when a role with this name (any case) already exists. */
+  addRole(id: string, name: string): Promise<boolean>
+  /** Removes the role and its links to CVs. No CV is deleted. Returns false when there is no such role. */
+  deleteRole(roleId: string): Promise<boolean>
+  findVersion(versionId: string): Promise<{ id: string; fileName: string } | null>
+}

@@ -1,0 +1,118 @@
+.ds-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 2.4rem;
+  padding: 0 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  font: 500 14px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+
+.ds-button--sm {
+  height: 1.9rem;
+  padding: 0 0.7rem;
+  font-size: 12px;
+}
+
+.ds-button svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.ds-button--primary {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+.ds-button--primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.ds-button--secondary {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-ink);
+}
+
+.ds-button--secondary:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.ds-button--danger {
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: #fff;
+}
+
+.ds-button--danger:hover:not(:disabled) {
+  background: var(--color-danger-hover);
+  border-color: var(--color-danger-hover);
+}
+
+.ds-button--decline {
+  background: transparent;
+  color: var(--color-muted);
+}
+
+.ds-button--decline:hover:not(:disabled) {
+  background: var(--color-subtle);
+  color: var(--color-ink);
+}
+
+/* Looks like text: no box, no height of its own. */
+.ds-button--link {
+  height: auto;
+  padding: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--color-link);
+  font-size: inherit;
+  text-decoration: underline;
+}
+
+.ds-button--link:hover:not(:disabled) {
+  color: var(--color-primary-hover);
+}
+
+.ds-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ds-button.is-loading {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.ds-button__spinner {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ds-spin 0.7s linear infinite;
+}
+
+@keyframes ds-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-button__spinner {
+    animation-duration: 2s;
+  }
+}

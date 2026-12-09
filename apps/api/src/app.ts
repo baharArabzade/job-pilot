@@ -2,9 +2,16 @@ import { Hono } from 'hono'
 import { manualJob } from './jobs/manual-job.ts'
 import { readPosting, type ReadOutcome } from './jobs/read-posting.ts'
 import type { JobRepository } from './jobs/repository.ts'
+import { profileRoutes } from './profile/routes.ts'
+import type { ProfileService } from './profile/service.ts'
 
-export function createApp(jobs: JobRepository, read: (url: string) => Promise<ReadOutcome> = readPosting) {
+export function createApp(
+  jobs: JobRepository,
+  read: (url: string) => Promise<ReadOutcome> = readPosting,
+  profile?: ProfileService,
+) {
   const app = new Hono()
+  if (profile) app.route('/', profileRoutes(profile))
 
   app.get('/api/jobs', async (c) => {
     return c.json({ jobs: await jobs.list() })

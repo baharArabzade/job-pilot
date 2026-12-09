@@ -1,0 +1,30 @@
+/*
+ * Design tokens: the only place raw colours, radii and fonts are chosen.
+ * Components use these variables, so changing the look of the app starts here.
+ */
+:root {
+  --font-sans: ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #1c2834;
+  --color-text: #15202b;
+  --color-muted: #5c6b7a;
+  --color-quiet: #8793a0;
+  --color-border: #c5ced8;
+  --color-line: #d9dee5;
+  --color-surface: #fff;
+  --color-subtle: #eef2f6;
+  --color-hover: #f1f5fa;
+  --color-selected: #e7eef8;
+
+  --color-primary: #2f5d8c;
+  --color-primary-hover: #24496e;
+  --color-link: #3d5a80;
+  --color-danger: #b42318;
+  --color-danger-hover: #912018;
+  --color-danger-soft: #fdeceb;
+
+  --radius-control: 8px;
+  --radius-pill: 999px;
+
+  --focus-ring: 2px solid #3d5a80;
+}

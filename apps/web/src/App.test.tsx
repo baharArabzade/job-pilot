@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { App } from './App.tsx'
 
@@ -34,6 +35,14 @@ function isoDaysAgo(daysAgo: number): string {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
+}
+
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -48,12 +57,12 @@ test('shows Jobs in the prototype layout', async () => {
     }),
   )
 
-  render(<App />)
+  renderAt('/jobs')
 
   expect(await screen.findByRole('heading', { name: 'Frontend Engineer' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Jobs' })).toHaveAttribute('aria-current', 'page')
-  expect(screen.getByRole('button', { name: 'Profile' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Tracker' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Jobs' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('link', { name: 'Profile' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Tracker' })).toBeInTheDocument()
   expect(screen.getByText('Northwind Labs · Amsterdam, Netherlands · Sample · 12d ago')).toBeInTheDocument()
   expect(screen.queryByRole('heading', { name: 'Junior Machine Learning Engineer' })).not.toBeInTheDocument()
 
@@ -62,7 +71,9 @@ test('shows Jobs in the prototype layout', async () => {
   expect(screen.getByRole('heading', { name: 'Junior Machine Learning Engineer' })).toBeInTheDocument()
   expect(screen.getByText('Dune Research · Sample · 2d ago')).toBeInTheDocument()
 
-  fireEvent.click(screen.getByRole('button', { name: /Northwind Labs · Amsterdam, Netherlands · Sample · 12d ago/ }))
+  const row = screen.getByRole('link', { name: /Northwind Labs · Amsterdam, Netherlands · Sample · 12d ago/ })
+  expect(row).toHaveAttribute('href', '/jobs/sample-northwind-frontend')
+  fireEvent.click(row)
   expect(screen.getByRole('button', { name: 'Delete Frontend Engineer at Northwind Labs' })).toBeInTheDocument()
 
   expect(screen.getByRole('button', { name: '← Jobs' })).toBeInTheDocument()
@@ -109,7 +120,7 @@ test('adds a Manual Job from pasted text when the link is LinkedIn', async () =>
     }),
   )
 
-  render(<App />)
+  renderAt('/jobs')
   fireEvent.click(await screen.findByRole('button', { name: 'Manual Job' }))
   expect(screen.getByRole('heading', { name: 'Add a Manual Job' })).toBeInTheDocument()
 
@@ -132,7 +143,7 @@ test('adds a Manual Job from pasted text when the link is LinkedIn', async () =>
 test('deletes a Job and returns to the list', async () => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string, init?: RequestInit) => {
+    vi.fn(async (_url: string, init?: RequestInit) => {
       if (init?.method === 'DELETE') {
         return { ok: true, status: 204, json: async () => ({}) }
       }
@@ -140,7 +151,7 @@ test('deletes a Job and returns to the list', async () => {
     }),
   )
 
-  render(<App />)
+  renderAt('/jobs')
   fireEvent.click(await screen.findByRole('button', { name: 'Clear' }))
   fireEvent.click(screen.getByRole('button', { name: 'Delete Junior Machine Learning Engineer at Dune Research' }))
 
@@ -155,7 +166,7 @@ test('deletes a Job and returns to the list', async () => {
 test('shows an error when Jobs cannot be loaded', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
 
-  render(<App />)
+  renderAt('/jobs')
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Jobs could not be loaded')
 })
@@ -169,7 +180,47 @@ test('shows an empty state when there are no Jobs', async () => {
     }),
   )
 
-  render(<App />)
+  renderAt('/jobs')
 
   expect(await screen.findByText('No Jobs yet.')).toBeInTheDocument()
+})
+
+test('each screen has its own address: /profile opens the Profile, and the nav links point at real paths', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () => (url === '/api/profile' ? { exists: false, cvs: [], targetRoles: [] } : { jobs }),
+    })),
+  )
+
+  renderAt('/profile')
+
+  expect(await screen.findByText(/No Target Roles yet/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute('href', '/profile')
+  expect(screen.getByRole('link', { name: 'Jobs' })).toHaveAttribute('href', '/jobs')
+  expect(screen.getByRole('link', { name: 'Jobs' })).not.toHaveAttribute('aria-current')
+})
+
+test('a Job opens at its own address, and a Job that does not exist says so', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ jobs }) }))
+
+  renderAt('/jobs/sample-northwind-frontend')
+  expect(await screen.findByRole('heading', { name: 'Frontend Engineer' })).toBeInTheDocument()
+  expect(screen.getByText('Build the web app customers open every day.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Jobs' })).toHaveAttribute('aria-current', 'page')
+  cleanup()
+
+  renderAt('/jobs/nope')
+  expect(await screen.findByRole('alert')).toHaveTextContent('That Job was not found.')
+  expect(screen.getByRole('link', { name: 'Back to Jobs' })).toHaveAttribute('href', '/jobs')
+})
+
+test('an unknown address goes to the Jobs list', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ jobs }) }))
+
+  renderAt('/nowhere')
+
+  expect(await screen.findByRole('button', { name: 'Manual Job' })).toBeInTheDocument()
 })

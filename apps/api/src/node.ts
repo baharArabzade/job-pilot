@@ -6,6 +6,9 @@ import { loadEnvFile } from './env.ts'
 import { createApp } from './app.ts'
 import { FakeJobSource } from './jobs/fake-source.ts'
 import { prepareLocalDatabase } from './jobs/prepare.ts'
+import { LocalPdfStore } from './profile/pdf-store.ts'
+import { PostgresProfileRepository } from './profile/postgres-repository.ts'
+import { createProfileService } from './profile/service.ts'
 
 loadEnvFile(fileURLToPath(new URL('../../../.env', import.meta.url)))
 
@@ -21,7 +24,8 @@ try {
   process.exit(1)
 }
 
-const app = createApp(jobs)
+const profile = createProfileService(new PostgresProfileRepository(pool), new LocalPdfStore(config.pdfDir))
+const app = createApp(jobs, undefined, profile)
 const server = serve(
   {
     fetch: app.fetch,

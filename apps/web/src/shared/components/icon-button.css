@@ -1,0 +1,63 @@
+.ds-iconbutton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  cursor: pointer;
+}
+
+.ds-iconbutton--sm {
+  width: 2rem;
+  height: 2rem;
+}
+
+.ds-iconbutton--md {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.ds-iconbutton--lg {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.ds-iconbutton svg {
+  width: 24px;
+  height: 24px;
+}
+
+.ds-iconbutton--sm svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ds-iconbutton--lg svg {
+  width: 30px;
+  height: 30px;
+}
+
+.ds-iconbutton--neutral {
+  color: var(--color-muted);
+}
+
+.ds-iconbutton--neutral:hover:not(:disabled) {
+  background: var(--color-subtle);
+  color: var(--color-ink);
+}
+
+.ds-iconbutton--danger {
+  color: var(--color-danger);
+}
+
+.ds-iconbutton--danger:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+}
+
+.ds-iconbutton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

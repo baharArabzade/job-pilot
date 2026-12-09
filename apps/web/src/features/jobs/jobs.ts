@@ -10,6 +10,9 @@ export type Job = {
   postedAt: string | null
 }
 
+/** What the Jobs screens know about loading the list. */
+export type JobsLoad = { status: 'loading' } | { status: 'error' } | { status: 'ready'; jobs: Job[] }
+
 export type JobDraft = {
   title: string
   company: string

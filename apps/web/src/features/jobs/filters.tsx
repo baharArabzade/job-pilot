@@ -1,6 +1,9 @@
+import { Button } from '../../shared/components/button.tsx'
+import { Chip, ToggleChip } from '../../shared/components/chip.tsx'
+import { MenuItem } from '../../shared/components/menu-item.tsx'
 import { daysSincePosted, type Job } from './jobs.ts'
 
-export type Chip = {
+export type FilterChip = {
   id: string
   field: string
   op: string
@@ -15,13 +18,13 @@ export type QuickFilters = {
 
 export type FilterState = {
   activeSet: string
-  chips: Chip[]
+  chips: FilterChip[]
   quick: QuickFilters
   adding: boolean
   menu: boolean
 }
 
-export const FILTER_SETS: Record<string, { name: string; chips: Chip[] }> = {
+export const FILTER_SETS: Record<string, { name: string; chips: FilterChip[] }> = {
   frontend: {
     name: 'Frontend',
     chips: [
@@ -40,7 +43,7 @@ export const FILTER_SETS: Record<string, { name: string; chips: Chip[] }> = {
   },
 }
 
-const ADDABLE_FILTERS: Chip[] = [
+const ADDABLE_FILTERS: FilterChip[] = [
   { id: 'sen', field: 'Seniority', op: 'is', value: 'Junior' },
   { id: 'ams', field: 'Location', op: 'is', value: 'Amsterdam' },
   { id: 'soft', field: 'Target Role', op: 'contains', value: 'Software Engineer' },
@@ -129,12 +132,16 @@ export function FilterBar({
     <aside className="filters">
       <div className="fcard">
         <div className="fhead">
-          <button className="setname" type="button" onClick={() => onChange({ ...filters, menu: !filters.menu })}>
+          <Button
+            className="setname"
+            variant="link"
+            aria-expanded={filters.menu}
+            onClick={() => onChange({ ...filters, menu: !filters.menu })}
+          >
             {setName} ▾
-          </button>
-          <button
-            className="flink"
-            type="button"
+          </Button>
+          <Button
+            variant="link"
             onClick={() =>
               onChange({
                 ...filters,
@@ -147,25 +154,24 @@ export function FilterBar({
             }
           >
             Clear
-          </button>
+          </Button>
         </div>
         {filters.menu && (
-          <div className="setmenu">
+          <div className="menulist">
             {Object.entries(FILTER_SETS).map(([id, set]) => (
-              <button key={id} type="button" onClick={() => applySet(filters, id, onChange)}>
+              <MenuItem key={id} onClick={() => applySet(filters, id, onChange)}>
                 {set.name}
-              </button>
+              </MenuItem>
             ))}
           </div>
         )}
         <p className="applied">{countLabel}</p>
         {filters.chips.length === 0 && <p className="note">No Filters. Every Job is shown.</p>}
         {filters.chips.map((chip) => (
-          <button
+          <Chip
             key={chip.id}
-            className="chip"
-            type="button"
-            onClick={() =>
+            removeLabel={`Remove the filter ${chip.field} ${chip.op} ${chip.value}`}
+            onRemove={() =>
               onChange({
                 ...filters,
                 chips: filters.chips.filter((item) => item.id !== chip.id),
@@ -173,21 +179,17 @@ export function FilterBar({
               })
             }
           >
-            <span>
-              <b>{chip.field}</b> <i>{chip.op}</i> {chip.value}
-            </span>
-            <i aria-hidden="true">×</i>
-          </button>
+            <b>{chip.field}</b> <i>{chip.op}</i> {chip.value}
+          </Chip>
         ))}
-        <button className="flink" type="button" onClick={() => onChange({ ...filters, adding: !filters.adding })}>
+        <Button variant="link" onClick={() => onChange({ ...filters, adding: !filters.adding })}>
           {filters.adding ? 'Close' : '+ Add filter'}
-        </button>
+        </Button>
         {filters.adding && (
-          <div className="addmenu">
+          <div className="menulist">
             {ADDABLE_FILTERS.map((chip) => (
-              <button
+              <MenuItem
                 key={chip.id}
-                type="button"
                 onClick={() => {
                   if (filters.chips.some((item) => item.id === chip.id)) {
                     onChange({ ...filters, adding: false })
@@ -202,28 +204,25 @@ export function FilterBar({
                 }}
               >
                 {chip.field} {chip.op} {chip.value}
-              </button>
+              </MenuItem>
             ))}
           </div>
         )}
         <div className="quick">
-          <QuickButton filters={filters} id="remote" label="Remote" onChange={onChange} />
-          <QuickButton filters={filters} id="recent" label="Last 7 days" onChange={onChange} />
-          <QuickButton filters={filters} id="amsterdam" label="Amsterdam" onChange={onChange} />
+          <QuickFilter filters={filters} id="remote" label="Remote" onChange={onChange} />
+          <QuickFilter filters={filters} id="recent" label="Last 7 days" onChange={onChange} />
+          <QuickFilter filters={filters} id="amsterdam" label="Amsterdam" onChange={onChange} />
         </div>
       </div>
       <div className="fcard saved">
         <h3>Saved Filters</h3>
-        {Object.entries(FILTER_SETS).map(([id, set]) => (
-          <button
-            key={id}
-            type="button"
-            aria-current={filters.activeSet === id ? 'true' : undefined}
-            onClick={() => applySet(filters, id, onChange)}
-          >
-            {set.name}
-          </button>
-        ))}
+        <div className="menulist">
+          {Object.entries(FILTER_SETS).map(([id, set]) => (
+            <MenuItem key={id} selected={filters.activeSet === id} onClick={() => applySet(filters, id, onChange)}>
+              {set.name}
+            </MenuItem>
+          ))}
+        </div>
       </div>
       <p className="note">Example Filters, so you can judge the layout. Which checks exist is still open.</p>
     </aside>
@@ -243,7 +242,7 @@ function applySet(filters: FilterState, id: string, onChange: (next: FilterState
   })
 }
 
-function QuickButton({
+function QuickFilter({
   filters,
   id,
   label,
@@ -254,14 +253,12 @@ function QuickButton({
   label: string
   onChange: (next: FilterState) => void
 }) {
-  const pressed = filters.quick[id]
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={() => onChange({ ...filters, quick: { ...filters.quick, [id]: !pressed } })}
+    <ToggleChip
+      pressed={filters.quick[id]}
+      onChange={(pressed) => onChange({ ...filters, quick: { ...filters.quick, [id]: pressed } })}
     >
       {label}
-    </button>
+    </ToggleChip>
   )
 }

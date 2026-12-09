@@ -1,0 +1,64 @@
+.ds-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-bottom: 1px solid #e6eaef;
+}
+
+.ds-row:last-child {
+  border-bottom: 0;
+}
+
+.ds-row__main {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  padding: 0.65rem 0.5rem 0.65rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+button.ds-row__main,
+a.ds-row__main {
+  cursor: pointer;
+}
+
+.ds-row h2 {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+.ds-row__meta {
+  margin-top: 0.15rem;
+  color: var(--color-muted);
+}
+
+.ds-row__meta.is-quiet {
+  color: var(--color-quiet);
+  font-size: 12px;
+}
+
+.ds-row__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding-right: 0.75rem;
+}
+
+@media (hover: hover) {
+  .ds-row--reveal-actions .ds-row__actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .ds-row--reveal-actions:hover .ds-row__actions,
+  .ds-row--reveal-actions:focus-within .ds-row__actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
