@@ -41,7 +41,7 @@ The **CV** a **Target Role** uses unless the user picks another one. A **Target 
 _Avoid_: Primary CV, main CV, active CV
 
 **CV Version**:
-One saved, unchangeable state of a **CV**: an uploaded PDF and an optional one-line note. Every new upload makes a new **CV Version**, and the newest is the current one. A **Cover Letter** or **Application** points at the exact **CV Version** it used.
+One saved, unchangeable state of a **CV**: an uploaded PDF and an optional one-line note. Every new upload makes a new **CV Version**, and the newest is the current one. A **Cover Letter** or **Application** points at the exact **CV Version** it used. A CV tweaked for one **Job** is uploaded as a new **CV Version**, from the **Profile** or from that **Job**'s page; a newer upload never changes which version an earlier **Job** used.
 _Avoid_: Revision, draft, snapshot
 
 **Preview**:
@@ -69,9 +69,9 @@ The overview of all **Applications** and where each one stands.
 _Avoid_: Pipeline, board, kanban
 
 **Cover Letter**:
-A letter written for one specific **Job**, tailored to the user's background. It is the letter in the **Job Chat** that the user last chose as the **Cover Letter**; only replies that are letters can be chosen, never ordinary answers. So a **Job** has one current **Cover Letter** and the earlier ones stay in the chat. Marking the **Job** **Applied** gives the **Application** a copy of it as it stood.
+A letter written for one specific **Job**, tailored to the user's background. It is the letter in the **Job Chat** that the user last chose as the **Cover Letter**: one the AI wrote, or one the user wrote elsewhere and pasted in. Only letters can be chosen, never ordinary answers. So a **Job** has one current **Cover Letter** and the earlier ones stay in the chat. Marking the **Job** **Applied** gives the **Application** a copy of it as it stood.
 _Avoid_: Motivation letter
 
 **Job Chat**:
-The conversation with the AI on one **Job**'s page. The AI knows the posting, the **CV Version** the user chose for that **Job**, and "Not on my CV"; a CV tweaked for one **Job** is uploaded as a new **CV Version**, and a newer upload never changes which version an earlier **Job** used. The user can switch the **CV Version** in the middle of a **Job Chat**; earlier replies stay as written. Without a **Profile** there is no **Job Chat**. the user can ask it anything about the **Job**, including to write a **Cover Letter**. What the user says in it can be used for that **Job**'s **Cover Letters** but never joins the **Profile**.
+The conversation with the AI on one **Job**'s page. The AI knows the posting, the **CV Version** chosen for that **Job**, and "Not on my CV"; the user can ask it anything about the **Job**, including to write a **Cover Letter**. The **CV Version** can be switched in the middle of the chat; earlier replies stay as written. What the user says in it can be used for that **Job**'s **Cover Letters** but never joins the **Profile**. Without a **Profile** there is no **Job Chat**.
 _Avoid_: Assistant, Copilot, Interview
