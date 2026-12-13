@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, Route, Routes, useNavigate, useParams } from 'react-router'
 import { initialFilters, type FilterState } from './filters.tsx'
 import { JobList } from './job-list.tsx'
-import { JobPage } from './job-page.tsx'
 import { deleteJob, fetchJobs, type JobsLoad } from './jobs.ts'
 import { ManualJob } from './manual-job.tsx'
+// PROTOTYPE (issue #39): the Job Page with a Job Chat, three variants. Never merge to main.
+import { PrototypeJobPage } from './prototype-job-chat/prototype-job-page.tsx'
 
 /**
  * Everything under /jobs: the list, /jobs/new, and /jobs/:jobId.
@@ -132,6 +133,13 @@ function JobRoute({
     )
   }
   return (
-    <JobPage job={job} busy={deletingId === job.id} error={error} onBack={onBack} onDelete={() => void onDelete(job.id)} />
+    <PrototypeJobPage
+      key={job.id}
+      job={job}
+      busy={deletingId === job.id}
+      error={error}
+      onBack={onBack}
+      onDelete={() => void onDelete(job.id)}
+    />
   )
 }

@@ -1,0 +1,203 @@
+/* PROTOTYPE (branch prototype/job-page-not-applied, issue #39). Throwaway: never merge to main. */
+
+/* ---- shared chat pieces ---- */
+.pjc-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 14rem;
+}
+
+.pjc-bubble {
+  align-self: flex-start;
+  max-width: 85%;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-surface);
+  background: var(--color-subtle);
+  font-size: var(--text-md);
+  line-height: var(--leading-relaxed);
+  white-space: pre-wrap;
+}
+
+.pjc-bubble--user {
+  align-self: flex-end;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.pjc-divider {
+  align-self: center;
+}
+
+.pjc-letter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+}
+
+.pjc-letter.is-chosen {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+.pjc-letter__body {
+  white-space: pre-wrap;
+  font-size: var(--text-md);
+  line-height: var(--leading-relaxed);
+}
+
+.pjc-letter.is-large .pjc-letter__body {
+  font-size: var(--text-lg);
+  max-width: 42rem;
+}
+
+.pjc-composer {
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-end;
+}
+
+.pjc-composer textarea {
+  flex: 1;
+  resize: vertical;
+}
+
+.pjc-noprofile {
+  padding: var(--space-lg);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-subtle);
+}
+
+/* ---- B: tabs ---- */
+.pjc-b {
+  padding: var(--space-xl) var(--space-xl) 6rem;
+}
+
+.pjc-b__cta {
+  padding: var(--space-lg);
+  border-radius: var(--radius-surface);
+  background: var(--color-selected);
+}
+
+.pjc-b__chosen {
+  max-width: 48rem;
+}
+
+.pjc-b__chat {
+  max-width: 48rem;
+}
+
+.pjc-b__picker {
+  max-width: 24rem;
+}
+
+/* Overview: the job ad, then the Cover Letter and the CV side by side */
+.pjc-section {
+  padding: var(--space-lg);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+  min-width: 0;
+}
+
+.pjc-ad.is-cut {
+  max-height: 14rem;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+
+.pjc-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.pjc-pair .pjc-letter {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.pjc-cv__pdf {
+  display: flex;
+  height: 36rem;
+}
+
+@media (max-width: 900px) {
+  .pjc-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pjc-cv__pdf {
+    height: 28rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .pjc-b {
+    padding: var(--space-lg) var(--space-lg) 7rem;
+  }
+}
+
+/* ---- the floating prototype switcher (not part of the design) ---- */
+.pjc-bar {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-lg);
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  max-width: calc(100vw - 2rem);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-pill);
+  background: #111;
+  color: #fff;
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--text-sm);
+}
+
+.pjc-bar__label {
+  font-weight: var(--weight-semibold);
+  min-width: 7rem;
+  text-align: center;
+}
+
+.pjc-bar__sep {
+  width: 1px;
+  height: 1.25rem;
+  background: #555;
+}
+
+.pjc-bar__state {
+  color: #bbb;
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 600px) {
+  .pjc-bar {
+    flex-wrap: nowrap;
+    border-radius: var(--radius-control);
+    bottom: var(--space-sm);
+  }
+  .pjc-bar__state,
+  .pjc-bar__sep {
+    display: none;
+  }
+  .pjc-bar__label {
+    min-width: 0;
+    max-width: 5.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
