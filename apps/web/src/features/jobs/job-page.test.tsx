@@ -180,7 +180,7 @@ test('when the AI fails, the message stays with the reason and "Try again" sends
   fireEvent.change(await screen.findByRole('textbox', { name: 'Message' }), { target: { value: 'Shorter' } })
   fireEvent.click(screen.getByRole('button', { name: 'Send' }))
 
-  expect(await screen.findByText('The AI could not answer right now. Try again in a moment.')).toBeInTheDocument()
+  expect(await screen.findByRole('alert')).toHaveTextContent('No answer from the AIThe AI could not answer right now. Try again in a moment.')
   expect(screen.getByText('Shorter')).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }))

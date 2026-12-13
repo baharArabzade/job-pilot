@@ -4,7 +4,7 @@ import { loadConfig } from './config.ts'
 import { createPool } from './db/pool.ts'
 import { loadEnvFile } from './env.ts'
 import { createApp } from './app.ts'
-import { createCoverLetterModel } from './ai/create-model.ts'
+import { BedrockModel } from './ai/bedrock-model.ts'
 import { ChatRepository } from './chat/repository.ts'
 import { createChatService } from './chat/service.ts'
 import { FakeJobSource } from './jobs/fake-source.ts'
@@ -28,8 +28,9 @@ try {
 }
 
 const profile = createProfileService(new PostgresProfileRepository(pool), new LocalPdfStore(config.pdfDir))
-const model = createCoverLetterModel(config.ai)
-console.log(`AI model: ${model.name}`)
+// Always the real model. If AWS refuses, the page shows that error; there is no stand-in.
+const model = new BedrockModel({ modelId: config.ai.coverLetterModel, region: config.ai.region })
+console.log(`AI model: ${model.name} in ${config.ai.region}`)
 const chat = createChatService({ jobs, profile, chats: new ChatRepository(pool), model })
 const app = createApp(jobs, undefined, profile, chat)
 const server = serve(

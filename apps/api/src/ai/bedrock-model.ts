@@ -60,12 +60,7 @@ export class BedrockModel implements LanguageModel {
         messages: request.turns.map((turn) => ({ role: turn.role, content: turn.text })),
       })
     } catch (error) {
-      if (error instanceof AnthropicBedrock.APIError) {
-        throw new ModelError('unavailable', 'The AI could not answer right now. Try again in a moment.', {
-          cause: new Error(`Bedrock ${error.status ?? 'connection'} error: ${error.message}`),
-        })
-      }
-      throw error
+      throw bedrockError(error)
     }
 
     if (response.stop_reason === 'refusal') {
@@ -102,4 +97,30 @@ function parseReply(raw: string): { kind: 'letter' | 'answer'; text: string } | 
   } catch {
     return null
   }
+}
+
+/**
+ * Turns whatever Bedrock or the AWS SDK threw into a ModelError whose message says what really
+ * went wrong, with AWS's own words. AWS error messages never contain the prompt, the CV or the ad.
+ */
+export function bedrockError(error: unknown): ModelError {
+  const detail = (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').trim().slice(0, 300)
+  const fail = (message: string) => new ModelError('unavailable', message, { cause: error })
+
+  if (error instanceof AnthropicBedrock.APIError) {
+    const status = error.status
+    if (status === 401 || status === 403) {
+      return fail(`Bedrock refused access (${status}): ${detail}. Check the AWS permissions for Bedrock.`)
+    }
+    if (status === 404) return fail(`Bedrock cannot use this model (404): ${detail}`)
+    if (status === 429) return fail(`Bedrock is limiting requests (429): ${detail}. Wait a minute, then try again.`)
+    if (status === undefined) return fail(`Bedrock could not be reached: ${detail}`)
+    return fail(`Bedrock failed (${status}): ${detail}`)
+  }
+  // The AWS SDK throws its own errors before any request is sent, e.g. when there are no credentials.
+  const name = error instanceof Error ? error.name : ''
+  if (/Credential|Token|Sso/i.test(name) || /credential|profile|sso/i.test(detail)) {
+    return fail(`No usable AWS credentials: ${detail}. Sign in again (aws sso login) or check AWS_PROFILE.`)
+  }
+  return fail(`The AI request failed: ${detail}`)
 }

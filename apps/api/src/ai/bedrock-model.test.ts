@@ -76,14 +76,28 @@ test('an empty reply is an error, not an empty letter', async () => {
   await expect(model.reply(request)).rejects.toMatchObject({ kind: 'empty' })
 })
 
-test('a Bedrock API error becomes "unavailable" with no prompt text in it', async () => {
+test.each([
+  [403, 'AccessDeniedException: not allowed', /^Bedrock refused access \(403\): .*AccessDeniedException/],
+  [404, 'Model use case details have not been submitted', /^Bedrock cannot use this model \(404\): .*use case details/],
+  [429, 'ThrottlingException', /^Bedrock is limiting requests \(429\)/],
+  [500, 'InternalServerException', /^Bedrock failed \(500\)/],
+])('a Bedrock %s says so, in AWS\'s own words, with no prompt text in it', async (status, awsMessage, expected) => {
   const create = vi.fn(async () => {
-    throw new AnthropicBedrock.APIError(403, undefined, 'AccessDeniedException', undefined)
+    throw new AnthropicBedrock.APIError(status, undefined, awsMessage, undefined)
   })
   const model = new BedrockModel({ modelId: 'm', region: 'r', messages: { create } as never })
 
   const error = await model.reply(request).catch((e: unknown) => e)
   expect(error).toBeInstanceOf(ModelError)
-  expect(error).toMatchObject({ kind: 'unavailable' })
-  expect(String((error as Error).message)).not.toContain('Northwind')
+  expect((error as Error).message).toMatch(expected)
+  expect((error as Error).message).not.toContain('Northwind')
+})
+
+test('missing AWS credentials are a clear error too, not a crash', async () => {
+  const create = vi.fn(async () => {
+    throw Object.assign(new Error('Could not load credentials from any providers'), { name: 'CredentialsProviderError' })
+  })
+  const model = new BedrockModel({ modelId: 'm', region: 'r', messages: { create } as never })
+
+  await expect(model.reply(request)).rejects.toThrow(/^No usable AWS credentials: Could not load credentials/)
 })

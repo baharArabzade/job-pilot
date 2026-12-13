@@ -7,7 +7,6 @@
 import { useState } from 'react'
 import { Button } from '../../../shared/components/button/button.tsx'
 import { Chip, ToggleChip } from '../../../shared/components/chip/chip.tsx'
-import { Hint } from '../../../shared/components/hint/hint.tsx'
 import { IconButton } from '../../../shared/components/icon-button/icon-button.tsx'
 import { InlineError } from '../../../shared/components/inline-error/inline-error.tsx'
 import { Inline } from '../../../shared/components/inline/inline.tsx'
@@ -229,9 +228,6 @@ function CoverLetterTab({
             </Button>
           </Inline>
         </Inline>
-        {chat.chat.model === 'fake' && (
-          <Hint>Practice mode: answers come from a free stand-in, not the real AI.</Hint>
-        )}
         {chat.chat.messages.length === 0 && !chat.pending ? (
           <Stack gap="md">
             <Text tone="muted">

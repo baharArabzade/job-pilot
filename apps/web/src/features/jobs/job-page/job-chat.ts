@@ -30,7 +30,7 @@ export type JobChat = {
   chosenLetterId: string | null
   messages: ChatMessage[]
   application: Application | null
-  /** "fake" when the free stand-in model answers. */
+  /** The model that answers, e.g. eu.anthropic.claude-sonnet-4-6. */
   model: string
 }
 

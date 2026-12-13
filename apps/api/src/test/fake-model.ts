@@ -1,8 +1,8 @@
-import type { LanguageModel, ModelReply, ModelRequest } from './model.ts'
+import type { LanguageModel, ModelReply, ModelRequest } from '../ai/model.ts'
 
 /**
- * Answers instantly, costs nothing, and always says the same thing for the same input.
- * Used in tests and whenever AI_PROVIDER is not "bedrock".
+ * For tests only: answers instantly, costs nothing, and always says the same thing for the same input.
+ * The app itself always uses the real model (BedrockModel); it never falls back to this.
  */
 export class FakeModel implements LanguageModel {
   readonly name = 'fake'
@@ -14,7 +14,7 @@ export class FakeModel implements LanguageModel {
     if (!asksForLetter(last)) {
       return {
         kind: 'answer',
-        text: `(Fake answer.) A real answer about ${company} would come from Claude. You asked: "${last.slice(0, 80)}".`,
+        text: `A test answer about ${company}, to: "${last.slice(0, 80)}".`,
         model: this.name,
         usage,
       }
@@ -22,8 +22,7 @@ export class FakeModel implements LanguageModel {
     const text = [
       `Dear ${company} team,`,
       '',
-      `This is a placeholder letter from the fake model, answering: "${last.slice(0, 80)}".`,
-      'Set AI_PROVIDER=bedrock and an AWS profile to get a real letter.',
+      `A test letter, answering: "${last.slice(0, 80)}".`,
       '',
       'Kind regards',
     ].join('\n')

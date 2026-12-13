@@ -5,7 +5,6 @@ import { Link } from 'react-router'
 import { Button } from '../../../shared/components/button/button.tsx'
 import { Chip } from '../../../shared/components/chip/chip.tsx'
 import { Inline } from '../../../shared/components/inline/inline.tsx'
-import { InlineError } from '../../../shared/components/inline-error/inline-error.tsx'
 import { Stack } from '../../../shared/components/stack/stack.tsx'
 import { Text } from '../../../shared/components/text/text.tsx'
 import { copyText, type CvOption, type JobChat, type Letter } from './job-chat.ts'
@@ -175,12 +174,17 @@ export function Messages({
         </Text>
       )}
       {failed && (
-        <Inline gap="sm">
-          <InlineError message={failed} />
-          <Button size="sm" onClick={onRetry}>
-            Try again
-          </Button>
-        </Inline>
+        <div className="jp-failed" role="alert">
+          <Stack gap="sm">
+            <Text variant="item">No answer from the AI</Text>
+            <Text variant="label">{failed}</Text>
+            <div>
+              <Button size="sm" onClick={onRetry}>
+                Try again
+              </Button>
+            </div>
+          </Stack>
+        </div>
       )}
       <div ref={end} />
     </Stack>

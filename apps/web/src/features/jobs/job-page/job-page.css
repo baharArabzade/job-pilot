@@ -55,6 +55,15 @@
   max-width: 42rem;
 }
 
+/* An AI reply that did not come: red, with the real reason and "Try again". */
+.jp-failed {
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-control);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
 .jp-composer {
   display: flex;
   gap: var(--space-sm);

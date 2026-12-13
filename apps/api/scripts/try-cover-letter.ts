@@ -2,7 +2,7 @@
  * One real Cover Letter from Bedrock, then one follow-up, using your own data from the
  * local database. Prints the letters, the tokens, and what the two calls cost.
  *
- *   AI_PROVIDER=bedrock npx tsx scripts/try-cover-letter.ts [job id]
+ *   npx tsx scripts/try-cover-letter.ts [job id]
  *
  * Costs real money (a few cents). Uses AWS_PROFILE / ~/.aws for credentials.
  */
@@ -18,10 +18,6 @@ import { pdfText } from '../src/profile/pdf-text.ts'
 
 loadEnvFile(fileURLToPath(new URL('../../../.env', import.meta.url)))
 const config = loadConfig()
-if (config.ai.provider !== 'bedrock') {
-  console.error('This script calls the real model. Run it with AI_PROVIDER=bedrock.')
-  process.exit(1)
-}
 
 /**
  * Sonnet 4.6 on Bedrock through the EU regional profile, USD per million tokens:
