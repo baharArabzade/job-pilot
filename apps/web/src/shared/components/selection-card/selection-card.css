@@ -1,0 +1,93 @@
+/* SelectionCard (selection-card.tsx). Two states: empty (dashed, grey) and chosen (solid, accent edge, tick). */
+.ds-selection {
+  --ds-selection-icon: 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+}
+
+.ds-selection--chosen {
+  border-style: solid;
+  border-color: var(--color-line);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.ds-selection__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.ds-selection__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--ds-selection-icon);
+  height: var(--ds-selection-icon);
+  border-radius: var(--radius-control);
+  background: var(--color-subtle);
+  color: var(--color-quiet);
+}
+
+.ds-selection--chosen .ds-selection__icon {
+  background: var(--color-selected);
+  color: var(--color-primary);
+}
+
+.ds-selection__icon > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* The tick on the icon's corner: the one sign that something is chosen. */
+.ds-selection__tick {
+  position: absolute;
+  right: calc(-1 * var(--space-xs));
+  bottom: calc(-1 * var(--space-xs));
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+.ds-selection__tick svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.ds-selection__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.ds-selection__actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-sm);
+}
+
+/* The body lines up with the text, not the icon. */
+.ds-selection__body {
+  padding-left: calc(var(--ds-selection-icon) + var(--space-md));
+}
+
+@media (max-width: 600px) {
+  .ds-selection__head {
+    flex-wrap: wrap;
+  }
+  .ds-selection__body {
+    padding-left: 0;
+  }
+}

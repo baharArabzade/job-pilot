@@ -16,6 +16,8 @@ export type ChatProps = {
   onSend: (text: string) => void
   onWrite: () => void
   onChooseCv: (versionId: string) => void
+  onConfirmCv: (confirmed: boolean) => void
+  onPasteLetter: (text: string) => void
   onUseLetter: (id: string) => void
 }
 
@@ -54,7 +56,7 @@ export function LetterCard({
       <Inline justify="between">
         <Inline gap="sm">
           <Text variant="label" tone="muted">
-            Letter {message.number} · from {message.cvLabel}
+            Letter {message.number} · {message.source === 'pasted' ? 'pasted by you' : `from ${message.cvLabel}`}
           </Text>
           {chosen && <Chip tone="accent">Cover Letter</Chip>}
         </Inline>
@@ -113,7 +115,7 @@ export function Messages({ chat, onUseLetter, letterLarge = false }: Pick<ChatPr
         }
         return (
           <Stack key={message.id} gap="sm">
-            <div className="pjc-bubble">{message.intro}</div>
+            <div className={message.source === 'pasted' ? 'pjc-bubble pjc-bubble--user' : 'pjc-bubble'}>{message.intro}</div>
             <LetterCard
               message={message}
               large={letterLarge}
@@ -182,5 +184,17 @@ export function NoProfile() {
         </Text>
       </Stack>
     </div>
+  )
+}
+
+/** An envelope, for the Cover Letter. (A real build would move it to shared/icons.) */
+export function EnvelopeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1 3.2V17h14V8.2l-7 4.7-7-4.7ZM6.4 7 12 10.7 17.6 7H6.4Z"
+      />
+    </svg>
   )
 }

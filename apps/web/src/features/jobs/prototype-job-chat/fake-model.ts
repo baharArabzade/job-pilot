@@ -5,12 +5,31 @@
 import type { Job } from '../jobs.ts'
 import type { Profile } from '../../profile/profile.ts'
 
-export type CvOption = { versionId: string; label: string; cvName: string; fileName: string }
+export type CvOption = {
+  versionId: string
+  label: string
+  short: string
+  cvName: string
+  fileName: string
+  note: string
+  savedAt: string
+  /** Set for a PDF uploaded in this prototype: a blob URL, never saved to the real Profile. */
+  url?: string
+}
 
 export type ChatMessage =
   | { id: string; role: 'user'; text: string }
   | { id: string; role: 'answer'; text: string }
-  | { id: string; role: 'letter'; intro: string; body: string; cvLabel: string; number: number }
+  | {
+      id: string
+      role: 'letter'
+      /** 'pasted': a letter the user wrote elsewhere and pasted in. */
+      source: 'ai' | 'pasted'
+      intro: string
+      body: string
+      cvLabel: string
+      number: number
+    }
   | { id: string; role: 'cv-switch'; cvLabel: string }
 
 export type ChatState = {
@@ -18,13 +37,20 @@ export type ChatState = {
   messages: ChatMessage[]
   /** The letter card last chosen with "Use as Cover Letter". */
   chosenLetterId: string | null
+  /** Step 1 done: the user said "Use this CV" for this Job. Picking another CV undoes it. */
+  cvConfirmed: boolean
   thinking: boolean
 }
+
+export type LetterMessage = Extract<ChatMessage, { role: 'letter' }>
+
+/** What marking the Job Applied froze: a copy of the Cover Letter and the CV Version as they stood. */
+export type AppliedRecord = { on: string; letter: LetterMessage | null; cv: CvOption | null }
 
 export const WRITE_REQUEST = 'Write a Cover Letter for this Job.'
 
 export function emptyChat(cvVersionId: string | null): ChatState {
-  return { cvVersionId, messages: [], chosenLetterId: null, thinking: false }
+  return { cvVersionId, messages: [], chosenLetterId: null, cvConfirmed: false, thinking: false }
 }
 
 /** Every version of every CV, newest version first inside each CV. */
@@ -34,7 +60,10 @@ export function cvOptions(profile: Profile): CvOption[] {
       .map((version, index) => ({
         versionId: version.id,
         cvName: cv.name,
+        short: `${cv.name} · v${index + 1}`,
         fileName: version.fileName,
+        note: version.note,
+        savedAt: version.savedAt,
         label: `${cv.name} · v${index + 1}${version.id === cv.currentVersionId ? ' (current)' : ''}${version.note ? ` · ${version.note}` : ''}`,
       }))
       .reverse(),
@@ -141,9 +170,44 @@ export function fakeReply(job: Job, cvLabel: string, messages: ChatMessage[], te
   return {
     id: nextId(),
     role: 'letter',
+    source: 'ai',
     intro,
     body: letterBody(job, tone, extra),
     cvLabel,
     number: letters.length + 1,
   }
+}
+
+/** A letter the user wrote themselves. It joins the Job Chat like any letter, already chosen. */
+export function pastedLetter(text: string, cvLabel: string, messages: ChatMessage[]): LetterMessage {
+  return {
+    id: nextId(),
+    role: 'letter',
+    source: 'pasted',
+    intro: 'You pasted your own letter.',
+    body: text.trim(),
+    cvLabel,
+    number: messages.filter((m) => m.role === 'letter').length + 1,
+  }
+}
+
+let uploads = 0
+/** A PDF uploaded on the CV tab. PROTOTYPE: kept in memory only, never sent to the API. */
+export function uploadedOption(file: File, cvName: string, versionNumber: number, note: string): CvOption {
+  uploads += 1
+  return {
+    versionId: `upload-${uploads}`,
+    cvName,
+    short: `${cvName} · v${versionNumber}`,
+    label: `${cvName} · v${versionNumber}${note ? ` · ${note}` : ''}`,
+    fileName: file.name,
+    note,
+    savedAt: new Date().toISOString().slice(0, 10),
+    url: URL.createObjectURL(file),
+  }
+}
+
+/** Where a CV option's PDF is shown from. */
+export function optionPdf(option: CvOption, real: (id: string) => string): { url: string; name: string } {
+  return { url: option.url ?? real(option.versionId), name: option.fileName }
 }
