@@ -16,12 +16,20 @@ _Avoid_: Feed, provider, board
 A **Job** the user adds themselves by pasting a link to the posting, or the posting's text when the link can't be read.
 _Avoid_: Custom job, imported job
 
+**Job Page**:
+The screen for one **Job**: its posting, and what the user can do with it next, before and after applying. What it shows depends on whether the **Job** has been marked **Applied**.
+_Avoid_: Job details, Job detail view
+
+**Applied**:
+The user's own record that they really sent their application for a **Job** to the employer, which happens outside the app. Only the user can say it, by marking the **Job** as applied; a **Job** the user has not marked is not applied, however long it has been in the app.
+_Avoid_: Submitted, Sent, Done
+
 **Target Role**:
 A kind of role the user is looking for. The user keeps this list and can add, rename, or remove entries; nothing is built in, the list is whatever the user has added. A **Target Role** can be added on its own, before it has any **CV**; it then has no **Default CV** until a **CV** is assigned to it.
 _Avoid_: Job type, category
 
 **Profile**:
-The user's background: one or more **CVs**, plus one shared free-text "Not on my CV" box for anything the CVs leave out. It is the only source of facts for a **Match Score** or **Cover Letter**; location, seniority, language, and **Target Role** are **Filters** instead. Until the first **CV** is saved there is no **Profile**.
+The user's background: one or more **CVs**, plus one shared free-text "Not on my CV" box for anything the CVs leave out. It is the only source of facts for a **Match Score**, and the source of facts for a **Cover Letter** apart from what the user says in the **Job Chat**; location, seniority, language, and **Target Role** are **Filters** instead. Until the first **CV** is saved there is no **Profile**.
 _Avoid_: Resume data, user info, preferences
 
 **CV**:
@@ -53,13 +61,17 @@ The short explanation behind a **Match Score**: why the **Job** fits and what th
 _Avoid_: Explanation, rationale
 
 **Application**:
-The user's pursuit of one specific **Job**, from saving it to the final outcome.
-_Avoid_: Submission, candidacy
+The user's pursuit of one specific **Job**, from the moment the user marks it **Applied** to the final outcome. A **Job** the user has not marked has no **Application**. It records the date the user applied and the **CV Version** and **Cover Letter** they used, if any.
+_Avoid_: Submission, candidacy, Saved Job
 
 **Tracker**:
 The overview of all **Applications** and where each one stands.
 _Avoid_: Pipeline, board, kanban
 
 **Cover Letter**:
-A letter written for one specific **Job**, tailored to the user's background.
+A letter written for one specific **Job**, tailored to the user's background. It is the letter in the **Job Chat** that the user last chose as the **Cover Letter**; only replies that are letters can be chosen, never ordinary answers. So a **Job** has one current **Cover Letter** and the earlier ones stay in the chat. Marking the **Job** **Applied** gives the **Application** a copy of it as it stood.
 _Avoid_: Motivation letter
+
+**Job Chat**:
+The conversation with the AI on one **Job**'s page. The AI knows the posting, the **CV Version** the user chose for that **Job**, and "Not on my CV"; a CV tweaked for one **Job** is uploaded as a new **CV Version**, and a newer upload never changes which version an earlier **Job** used. The user can switch the **CV Version** in the middle of a **Job Chat**; earlier replies stay as written. Without a **Profile** there is no **Job Chat**. the user can ask it anything about the **Job**, including to write a **Cover Letter**. What the user says in it can be used for that **Job**'s **Cover Letters** but never joins the **Profile**.
+_Avoid_: Assistant, Copilot, Interview
