@@ -34,6 +34,27 @@ export function profileRoutes(profile: ProfileService) {
     },
   )
 
+  // A new version of an existing CV: a PDF and an optional note. It becomes the current version.
+  app.post(
+    '/api/cvs/:cvId/versions',
+    bodyLimit({
+      maxSize: FORM_LIMIT_BYTES,
+      onError: (c) => c.json({ error: 'That file is too big. The limit is 5 MB.' }, 413),
+    }),
+    async (c) => {
+      const form = await c.req.parseBody().catch(() => null)
+      if (!form) return c.json({ error: 'Send the version as a form with a PDF.' }, 400)
+      const file = form['file']
+      const result = await profile.addVersion(c.req.param('cvId'), {
+        note: typeof form['note'] === 'string' ? form['note'] : '',
+        fileName: file instanceof File ? file.name || 'cv.pdf' : '',
+        bytes: file instanceof File ? new Uint8Array(await file.arrayBuffer()) : new Uint8Array(),
+      })
+      if (!result.ok) return c.json({ error: result.error }, result.notFound ? 404 : 400)
+      return c.json(await profile.getProfile(), 201)
+    },
+  )
+
   // Changes the CV's name only.
   app.patch('/api/cvs/:cvId', async (c) => {
     const body = (await c.req.json().catch(() => null)) as { name?: unknown } | null

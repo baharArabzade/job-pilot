@@ -19,6 +19,11 @@ export interface ProfileRepository {
    * the new CV becomes that role's Default CV.
    */
   addCv(cv: NewCv): Promise<void>
+  /**
+   * Saves a new version of an existing CV and makes it the current one. Its earlier versions,
+   * name and roles stay. Returns false when there is no such CV.
+   */
+  addVersion(cvId: string, version: { id: string; fileName: string; note: string }): Promise<boolean>
   /** Returns false when the CV is not on the role. Only that one role changes. */
   setDefault(roleId: string, cvId: string): Promise<boolean>
   /** Changes only the CV's name. Returns false when there is no such CV. */

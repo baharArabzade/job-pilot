@@ -25,6 +25,8 @@ export type ModelUsage = {
 }
 
 export type ModelReply = {
+  /** 'letter' when the reply is a whole Cover Letter (new or rewritten); 'answer' for anything else. */
+  kind: 'letter' | 'answer'
   text: string
   /** Which model answered, for example "fake" or "eu.anthropic.claude-sonnet-4-6". */
   model: string

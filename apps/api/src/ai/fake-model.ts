@@ -10,6 +10,15 @@ export class FakeModel implements LanguageModel {
   async reply(request: ModelRequest): Promise<ModelReply> {
     const last = request.turns.at(-1)?.text ?? ''
     const company = /^Company: (.+)$/m.exec(request.context)?.[1] ?? 'your company'
+    const usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 }
+    if (!asksForLetter(last)) {
+      return {
+        kind: 'answer',
+        text: `(Fake answer.) A real answer about ${company} would come from Claude. You asked: "${last.slice(0, 80)}".`,
+        model: this.name,
+        usage,
+      }
+    }
     const text = [
       `Dear ${company} team,`,
       '',
@@ -18,10 +27,12 @@ export class FakeModel implements LanguageModel {
       '',
       'Kind regards',
     ].join('\n')
-    return {
-      text,
-      model: this.name,
-      usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 },
-    }
+    return { kind: 'letter', text, model: this.name, usage }
   }
+}
+
+/** Roughly what the real model decides: a request for a (re)written letter, not a question. */
+function asksForLetter(text: string): boolean {
+  const question = text.trim().endsWith('?') && !/can you|could you|make|write|rewrite/i.test(text)
+  return !question && /letter|rewrite|write|casual|short|formal|mention|tone|longer|again|change|make it|add|remove/i.test(text)
 }

@@ -10,5 +10,16 @@ test('the fake model answers for free and names the company', async () => {
 
   expect(reply.model).toBe('fake')
   expect(reply.text).toMatch(/^Dear Northwind team,/)
+  expect(reply.kind).toBe('letter')
   expect(reply.usage.outputTokens).toBe(0)
+})
+
+test('a question gets an answer, not a letter', async () => {
+  const reply = await new FakeModel().reply({
+    instructions: 'rules',
+    context: 'Company: Northwind',
+    turns: [{ role: 'user', text: 'What does this team care about most?' }],
+  })
+
+  expect(reply.kind).toBe('answer')
 })

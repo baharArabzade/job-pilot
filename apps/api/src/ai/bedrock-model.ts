@@ -3,6 +3,20 @@ import { ModelError, type LanguageModel, type ModelReply, type ModelRequest } fr
 
 type Messages = Pick<AnthropicBedrock['messages'], 'create'>
 
+/**
+ * Every reply is JSON in this shape, enforced by the API (structured output), so the page
+ * knows whether to draw a letter card or a plain answer without guessing from the text.
+ */
+const REPLY_SCHEMA = {
+  type: 'object',
+  properties: {
+    kind: { type: 'string', enum: ['letter', 'answer'] },
+    text: { type: 'string' },
+  },
+  required: ['kind', 'text'],
+  additionalProperties: false,
+}
+
 export type BedrockOptions = {
   /** An inference profile ID, e.g. "eu.anthropic.claude-sonnet-4-6" (EU-only routing). */
   modelId: string
@@ -36,6 +50,7 @@ export class BedrockModel implements LanguageModel {
         model: this.name,
         max_tokens: this.maxTokens,
         thinking: { type: 'adaptive' },
+        output_config: { format: { type: 'json_schema', schema: REPLY_SCHEMA } },
         system: [
           { type: 'text', text: request.instructions },
           // Everything up to and including this block is cached for 5 minutes, so the
@@ -59,14 +74,14 @@ export class BedrockModel implements LanguageModel {
     if (response.stop_reason === 'max_tokens') {
       throw new ModelError('too-long', 'The answer was cut off before it finished. Try again.')
     }
-    const text = response.content
+    const raw = response.content
       .flatMap((block) => (block.type === 'text' ? [block.text] : []))
       .join('')
-      .trim()
-    if (!text) throw new ModelError('empty', 'The AI sent back an empty answer. Try again.')
+    const reply = parseReply(raw)
+    if (!reply) throw new ModelError('empty', 'The AI sent back an empty answer. Try again.')
 
     return {
-      text,
+      ...reply,
       model: this.name,
       usage: {
         inputTokens: response.usage.input_tokens,
@@ -75,5 +90,16 @@ export class BedrockModel implements LanguageModel {
         cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
       },
     }
+  }
+}
+
+function parseReply(raw: string): { kind: 'letter' | 'answer'; text: string } | null {
+  try {
+    const value = JSON.parse(raw) as { kind?: unknown; text?: unknown }
+    const text = typeof value.text === 'string' ? value.text.trim() : ''
+    if (!text || (value.kind !== 'letter' && value.kind !== 'answer')) return null
+    return { kind: value.kind, text }
+  } catch {
+    return null
   }
 }

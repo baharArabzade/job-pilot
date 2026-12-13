@@ -50,6 +50,18 @@ export function saveCv(input: { name: string; roles: string[]; file: File; note?
   return requestProfile('/api/cvs', { method: 'POST', body }, 'The CV could not be saved.')
 }
 
+/** Saves a new version of a CV the user already has. It becomes the CV's current version. */
+export function addCvVersion(cvId: string, input: { file: File; note?: string }): Promise<Profile> {
+  const body = new FormData()
+  body.set('note', input.note ?? '')
+  body.set('file', input.file)
+  return requestProfile(
+    `/api/cvs/${encodeURIComponent(cvId)}/versions`,
+    { method: 'POST', body },
+    'The new version could not be saved.',
+  )
+}
+
 /** Replaces the "Not on my CV" text. Throws with the API's own message when it refuses. */
 export function saveNotOnMyCv(text: string): Promise<Profile> {
   return requestProfile(

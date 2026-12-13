@@ -195,21 +195,6 @@ nav.side .brand {
   padding: 1.2rem 1.4rem 3rem;
 }
 
-.jobpage.jobdetail {
-  width: 100%;
-}
-
-.jobpage.jobdetail .jobbody {
-  max-width: none;
-  width: 100%;
-}
-
-.jobtop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
 .jobpage h2 {
   font-size: 1.75rem;
   margin-top: 0.8rem;
@@ -251,10 +236,6 @@ nav.side .brand {
 
 .jobpage .posting {
   margin-top: 0.8rem;
-}
-
-.jobcoverletter {
-  margin-top: var(--space-lg);
 }
 
 .jobpage a {

@@ -12,7 +12,7 @@ function recordedReply(overrides: Record<string, unknown> = {}) {
     model: 'claude-sonnet-4-6',
     content: [
       { type: 'thinking', thinking: '', signature: 'sig' },
-      { type: 'text', text: 'Dear Northwind team,\n\nI build web apps.\n\nBahar' },
+      { type: 'text', text: JSON.stringify({ kind: 'letter', text: 'Dear Northwind team,\n\nI build web apps.\n\nBahar' }) },
     ],
     stop_reason: 'end_turn',
     stop_sequence: null,
@@ -34,6 +34,7 @@ test('sends rules, cached context and the chat; returns the letter text and toke
   const reply = await model.reply(request)
 
   expect(reply).toEqual({
+    kind: 'letter',
     text: 'Dear Northwind team,\n\nI build web apps.\n\nBahar',
     model: 'eu.anthropic.claude-sonnet-4-6',
     usage: { inputTokens: 40, outputTokens: 300, cacheReadTokens: 0, cacheWriteTokens: 2100 },
@@ -46,8 +47,16 @@ test('sends rules, cached context and the chat; returns the letter text and toke
         { type: 'text', text: 'Company: Northwind', cache_control: { type: 'ephemeral' } },
       ],
       messages: [{ role: 'user', content: 'Write a Cover Letter for this job.' }],
+      output_config: { format: expect.objectContaining({ type: 'json_schema' }) },
     }),
   )
+})
+
+test('a reply that is not the agreed JSON counts as empty', async () => {
+  const create = vi.fn(async () => recordedReply({ content: [{ type: 'text', text: 'Dear team, plain text' }] }))
+  const model = new BedrockModel({ modelId: 'm', region: 'r', messages: { create } as never })
+
+  await expect(model.reply(request)).rejects.toMatchObject({ kind: 'empty' })
 })
 
 test.each([

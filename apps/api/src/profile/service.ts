@@ -37,13 +37,8 @@ export function createProfileService(repository: ProfileRepository, store: PdfSt
     async addCv(input: AddCvInput): Promise<AddCvResult> {
       const name = input.name.trim()
       if (!name) return { ok: false, error: 'Give the CV a name.' }
-      if (input.bytes.length === 0) return { ok: false, error: 'Choose a PDF file.' }
-      if (!looksLikePdf(input.bytes)) {
-        return { ok: false, error: `"${input.fileName}" is not a PDF. Only PDF files are accepted.` }
-      }
-      if (input.bytes.length > MAX_PDF_BYTES) {
-        return { ok: false, error: `"${input.fileName}" is ${megabytes(input.bytes.length)}. The limit is 5 MB.` }
-      }
+      const problem = checkPdf(input.fileName, input.bytes)
+      if (problem) return { ok: false, error: problem }
       if ((await repository.countCvs()) >= MAX_CVS) {
         return { ok: false, error: `You can have up to ${MAX_CVS} CVs. Archive one to add another.` }
       }
@@ -62,6 +57,33 @@ export function createProfileService(repository: ProfileRepository, store: PdfSt
           note: (input.note ?? '').trim(),
           roleNames: cleanRoleNames(input.roles),
         })
+      } catch (error) {
+        await store.delete(versionId)
+        throw error
+      }
+      return { ok: true }
+    },
+
+    /** A new PDF for a CV the user already has, e.g. one tweaked for a Job. It becomes the current version. */
+    async addVersion(
+      cvId: string,
+      input: { fileName: string; bytes: Uint8Array; note?: string },
+    ): Promise<AddCvResult & { notFound?: boolean }> {
+      const problem = checkPdf(input.fileName, input.bytes)
+      if (problem) return { ok: false, error: problem }
+      const versionId = randomUUID()
+      // File first, then the row, as in addCv.
+      await store.put(versionId, input.bytes)
+      try {
+        const added = await repository.addVersion(cvId, {
+          id: versionId,
+          fileName: input.fileName,
+          note: (input.note ?? '').trim(),
+        })
+        if (!added) {
+          await store.delete(versionId)
+          return { ok: false, error: 'That CV was not found.', notFound: true }
+        }
       } catch (error) {
         await store.delete(versionId)
         throw error
@@ -132,6 +154,14 @@ export function createProfileService(repository: ProfileRepository, store: PdfSt
       return bytes ? { bytes, fileName: version.fileName } : null
     },
   }
+}
+
+/** Why this file cannot be saved as a CV Version, or null when it can. */
+function checkPdf(fileName: string, bytes: Uint8Array): string | null {
+  if (bytes.length === 0) return 'Choose a PDF file.'
+  if (!looksLikePdf(bytes)) return `"${fileName}" is not a PDF. Only PDF files are accepted.`
+  if (bytes.length > MAX_PDF_BYTES) return `"${fileName}" is ${megabytes(bytes.length)}. The limit is 5 MB.`
+  return null
 }
 
 /** A real PDF starts with "%PDF-". The file name and the browser's type can both be wrong. */

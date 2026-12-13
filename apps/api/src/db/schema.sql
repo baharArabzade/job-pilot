@@ -69,24 +69,28 @@ CREATE TABLE IF NOT EXISTS profile_notes (
   not_on_my_cv TEXT NOT NULL DEFAULT ''
 );
 
--- The Job Chat: one conversation per Job with the AI. cv_version_id is the CV Version
--- chosen for that Job; it stays empty until the user picks one or asks for a letter.
--- If that CV is deleted, the chat stays and simply has no CV chosen.
+-- The Job Chat: one conversation per Job with the AI.
+-- cv_version_id: the CV Version the chat is using for this Job (empty until there is one).
+-- cv_confirmed: the user pressed "Use this CV" (step 1 of applying). Picking another CV undoes it.
+-- chosen_letter_id: the letter last chosen with "Use as Cover Letter" (step 2). Added below,
+-- after chat_messages exists. If a CV is deleted, the chat stays and simply has no CV.
 CREATE TABLE IF NOT EXISTS job_chats (
   job_id TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
   cv_version_id TEXT REFERENCES cv_versions(id) ON DELETE SET NULL
 );
+ALTER TABLE job_chats ADD COLUMN IF NOT EXISTS cv_confirmed BOOLEAN NOT NULL DEFAULT false;
 
 -- One message in a Job Chat, oldest first by seq. author is 'user' or 'ai'.
--- kind: 'message' (what the user typed or clicked), 'letter' (a reply that is a Cover Letter),
--- 'answer' (an ordinary reply). cv_version_id is the CV Version the AI was given for that reply.
+-- kind: 'message' (what the user typed or clicked), 'letter' (a Cover Letter: from the AI, or
+-- pasted by the user), 'answer' (any other AI reply), 'cv-switch' (the line "Now using …").
+-- cv_version_id is the CV Version in use at that moment.
 -- model and the token counts are kept on AI replies so a letter's cost can be worked out later.
 CREATE TABLE IF NOT EXISTS chat_messages (
   id TEXT PRIMARY KEY,
   seq BIGSERIAL,
   job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
   author TEXT NOT NULL CHECK (author IN ('user', 'ai')),
-  kind TEXT NOT NULL CHECK (kind IN ('message', 'letter', 'answer')),
+  kind TEXT NOT NULL,
   text TEXT NOT NULL,
   cv_version_id TEXT REFERENCES cv_versions(id) ON DELETE SET NULL,
   model TEXT,
@@ -97,3 +101,17 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS chat_messages_by_job ON chat_messages (job_id, seq);
+ALTER TABLE chat_messages DROP CONSTRAINT IF EXISTS chat_messages_kind_check;
+ALTER TABLE chat_messages ADD CONSTRAINT chat_messages_kind_check
+  CHECK (kind IN ('message', 'letter', 'answer', 'cv-switch'));
+
+ALTER TABLE job_chats ADD COLUMN IF NOT EXISTS chosen_letter_id TEXT REFERENCES chat_messages(id) ON DELETE SET NULL;
+
+-- An Application starts when the user marks a Job Applied. It keeps a copy of the Cover Letter
+-- text as it stood (later chat changes never touch it) and the CV Version that was sent.
+CREATE TABLE IF NOT EXISTS applications (
+  job_id TEXT PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
+  applied_on DATE NOT NULL DEFAULT CURRENT_DATE,
+  cover_letter TEXT,
+  cv_version_id TEXT REFERENCES cv_versions(id) ON DELETE SET NULL
+);

@@ -95,6 +95,32 @@ export class PostgresProfileRepository implements ProfileRepository {
     }
   }
 
+  async addVersion(cvId: string, version: { id: string; fileName: string; note: string }): Promise<boolean> {
+    const client = await this.pool.connect()
+    try {
+      await client.query('BEGIN')
+      const cv = await client.query('SELECT 1 FROM cvs WHERE id = $1 FOR UPDATE', [cvId])
+      if (cv.rowCount === 0) {
+        await client.query('ROLLBACK')
+        return false
+      }
+      await client.query('INSERT INTO cv_versions (id, cv_id, file_name, note) VALUES ($1, $2, $3, $4)', [
+        version.id,
+        cvId,
+        version.fileName,
+        version.note,
+      ])
+      await client.query('UPDATE cvs SET current_version_id = $1 WHERE id = $2', [version.id, cvId])
+      await client.query('COMMIT')
+      return true
+    } catch (error) {
+      await client.query('ROLLBACK')
+      throw error
+    } finally {
+      client.release()
+    }
+  }
+
   async renameCv(cvId: string, name: string): Promise<boolean> {
     const result = await this.pool.query('UPDATE cvs SET name = $2 WHERE id = $1', [cvId, name])
     return result.rowCount === 1

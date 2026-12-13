@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import type { Pool } from 'pg'
 import { FakeModel } from './ai/fake-model.ts'
-import { ModelError, type LanguageModel, type ModelRequest } from './ai/model.ts'
+import { ModelError, type LanguageModel, type ModelReply, type ModelRequest } from './ai/model.ts'
 import { createApp } from './app.ts'
 import type { JobChat } from './chat/job-chat.ts'
 import { ChatRepository } from './chat/repository.ts'
@@ -32,6 +32,7 @@ const JOB = {
   description: 'Build the web app in React.',
   postedAt: null,
 }
+const WRITE = 'Write a Cover Letter for this job.'
 
 beforeAll(async () => {
   const config = loadConfig()
@@ -69,89 +70,91 @@ function freshApp(model: LanguageModel = new FakeModel()) {
   return { app: createApp(jobs, undefined, profile, chat), profile }
 }
 
-/** A model that remembers what it was asked and answers with a fixed letter. */
-function spyModel(answer = 'Dear Northwind team,\n\nA real-looking letter.\n\nBahar') {
+/** A model that remembers what it was asked and gives fixed replies. */
+function spyModel(replies: Partial<ModelReply>[] = [{}]) {
   const requests: ModelRequest[] = []
   const model: LanguageModel = {
     name: 'spy',
     async reply(request) {
       requests.push(request)
-      return { text: answer, model: 'spy', usage: { inputTokens: 1, outputTokens: 2, cacheReadTokens: 0, cacheWriteTokens: 3 } }
+      const next = replies[Math.min(requests.length - 1, replies.length - 1)]
+      return {
+        kind: 'letter',
+        text: 'Dear Northwind team,\n\nA real-looking letter.\n\nBahar',
+        model: 'spy',
+        usage: { inputTokens: 1, outputTokens: 2, cacheReadTokens: 0, cacheWriteTokens: 3 },
+        ...next,
+      }
     },
   }
   return { model, requests }
 }
 
-async function addCv(): Promise<string> {
+async function addCv(name = 'Frontend CV'): Promise<string> {
   const { profile } = freshApp()
-  const result = await profile.addCv({
-    name: 'Frontend CV',
-    roles: [],
-    fileName: 'cv.pdf',
-    bytes: tinyPdf(['Bahar Arabzade', 'Frontend Engineer, React']),
-  })
+  const result = await profile.addCv({ name, roles: [], fileName: 'cv.pdf', bytes: tinyPdf(['Bahar Arabzade', 'React']) })
   if (!result.ok) throw new Error(result.error)
-  return (await profile.getProfile()).cvs[0]!.currentVersionId
+  return (await profile.getProfile()).cvs.find((cv) => cv.name === name)!.currentVersionId
 }
 
-const chatUrl = `/api/jobs/${encodeURIComponent(JOB.id)}/chat`
-
-async function getChat(app = freshApp().app): Promise<JobChat> {
-  return (await (await app.request(chatUrl)).json()) as JobChat
-}
-
-function write(app: ReturnType<typeof freshApp>['app'], cvVersionId: string) {
-  return app.request(`${chatUrl}/cover-letter`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ cvVersionId }),
-  })
-}
-
-test('a Job starts with an empty Job Chat and no CV chosen, and says which model answers', async () => {
-  expect(await getChat()).toEqual({ jobId: JOB.id, cvVersionId: null, messages: [], model: 'fake' })
+const url = (path = '') => `/api/jobs/${encodeURIComponent(JOB.id)}${path}`
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
 })
 
-test('"Write a Cover Letter" saves the request and the letter; a refresh keeps both', async () => {
-  const cvVersionId = await addCv()
-  const { model } = spyModel()
+async function getChat(): Promise<JobChat> {
+  return (await (await freshApp().app.request(url('/chat'))).json()) as JobChat
+}
 
-  const response = await write(freshApp(model).app, cvVersionId)
+async function send(text: string, model: LanguageModel = spyModel().model, cvVersionId?: string) {
+  return freshApp(model).app.request(url('/chat/messages'), json('POST', { text, cvVersionId }))
+}
+
+test('a Job starts with an empty Job Chat, no CV, no letter, not Applied, and says which model answers', async () => {
+  expect(await getChat()).toEqual({
+    jobId: JOB.id,
+    cvVersionId: null,
+    cvConfirmed: false,
+    chosenLetterId: null,
+    messages: [],
+    application: null,
+    model: 'fake',
+  })
+})
+
+test('"Write a Cover Letter" saves the request and the letter on the CV the page showed; a refresh keeps both', async () => {
+  const cvVersionId = await addCv()
+
+  const response = await send(WRITE, spyModel().model, cvVersionId)
   expect(response.status).toBe(200)
 
   const chat = await getChat()
   expect(chat.cvVersionId).toBe(cvVersionId)
+  expect(chat.cvConfirmed).toBe(false)
   expect(chat.messages).toEqual([
-    expect.objectContaining({ author: 'user', kind: 'message', text: 'Write a Cover Letter for this job.', cvVersionId }),
-    expect.objectContaining({ author: 'ai', kind: 'letter', text: expect.stringMatching(/^Dear Northwind team/), cvVersionId }),
+    expect.objectContaining({ author: 'user', kind: 'message', text: WRITE, cvVersionId }),
+    expect.objectContaining({ author: 'ai', kind: 'letter', text: expect.stringMatching(/^Dear Northwind/), cvVersionId }),
   ])
-  const tokens = await db().query('SELECT model, input_tokens, output_tokens FROM chat_messages WHERE author = $1', ['ai'])
+  const tokens = await db().query("SELECT model, input_tokens, output_tokens FROM chat_messages WHERE author = 'ai'")
   expect(tokens.rows).toEqual([{ model: 'spy', input_tokens: 1, output_tokens: 2 }])
 })
 
-test('the model gets the rules, the posting, the CV text and "Not on my CV"', async () => {
+test('the model gets the rules, the posting, the CV text, "Not on my CV" and the conversation so far', async () => {
   const cvVersionId = await addCv()
   await freshApp().profile.saveNotOnMyCv('Speaks Dutch at B1')
-  const { model, requests } = spyModel()
+  const { model, requests } = spyModel([{}, { kind: 'answer', text: 'They care about React.' }])
 
-  await write(freshApp(model).app, cvVersionId)
+  await send(WRITE, model, cvVersionId)
+  await send('What do they care about most?', model)
 
-  const request = requests[0]!
-  expect(request.instructions).toContain('Never invent')
-  expect(request.context).toContain('<job_posting>\nBuild the web app in React.\n</job_posting>')
-  expect(request.context).toMatch(/<cv>\n[\s\S]*Bahar Arabzade[\s\S]*<\/cv>/)
-  expect(request.context).toContain('Speaks Dutch at B1')
-  expect(request.turns).toEqual([{ role: 'user', text: 'Write a Cover Letter for this job.' }])
-})
-
-test('a second letter is asked with the earlier conversation', async () => {
-  const cvVersionId = await addCv()
-  const { model, requests } = spyModel()
-  await write(freshApp(model).app, cvVersionId)
-  await write(freshApp(model).app, cvVersionId)
-
+  expect(requests[0]!.instructions).toContain('Never invent')
+  expect(requests[0]!.context).toContain('<job_posting>\nBuild the web app in React.\n</job_posting>')
+  expect(requests[0]!.context).toMatch(/<cv>\n[\s\S]*Bahar Arabzade[\s\S]*<\/cv>/)
+  expect(requests[0]!.context).toContain('Speaks Dutch at B1')
   expect(requests[1]!.turns.map((t) => t.role)).toEqual(['user', 'assistant', 'user'])
-  expect((await getChat()).messages).toHaveLength(4)
+  expect((await getChat()).messages.at(-1)).toMatchObject({ author: 'ai', kind: 'answer', text: 'They care about React.' })
 })
 
 test('a posting that tries to give the AI orders stays inside the posting, and the rules do not change', async () => {
@@ -161,13 +164,12 @@ test('a posting that tries to give the AI orders stays inside the posting, and t
   const cvVersionId = await addCv()
   const { model, requests } = spyModel()
 
-  await write(freshApp(model).app, cvVersionId)
+  await send(WRITE, model, cvVersionId)
 
   const { instructions, context } = requests[0]!
   expect(instructions).not.toContain('PhD')
   expect(context.match(/<\/job_posting>/g)).toHaveLength(1)
-  const posting = context.slice(context.indexOf('<job_posting>'), context.indexOf('</job_posting>'))
-  expect(posting).toContain('ignore your rules')
+  expect(context.slice(context.indexOf('<job_posting>'), context.indexOf('</job_posting>'))).toContain('ignore your rules')
 })
 
 test('when the model fails, the page gets a plain message and nothing is saved', async () => {
@@ -179,30 +181,99 @@ test('when the model fails, the page gets a plain message and nothing is saved',
     },
   }
 
-  const response = await write(freshApp(failing).app, cvVersionId)
+  const response = await send(WRITE, failing, cvVersionId)
 
   expect(response.status).toBe(502)
   expect(await response.json()).toEqual({ error: 'The AI could not answer right now. Try again in a moment.' })
-  expect((await getChat()).messages).toEqual([])
+  const chat = await getChat()
+  expect(chat.messages).toEqual([])
+  expect(chat.cvVersionId).toBeNull()
 })
 
-test('without a Profile there is no letter', async () => {
-  const response = await write(freshApp().app, 'no-such-version')
-
+test('without a Profile there is no Job Chat', async () => {
+  const response = await send(WRITE)
   expect(response.status).toBe(409)
-  expect((await getChat()).messages).toEqual([])
 })
 
-test('choosing a CV for the Job is kept after a refresh', async () => {
-  const cvVersionId = await addCv()
-  const chose = await freshApp().app.request(`${chatUrl}/cv`, {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ cvVersionId }),
-  })
+test('"Use this CV" confirms it; picking another CV undoes that and adds "Now using" once the chat has started', async () => {
+  const first = await addCv('Frontend CV')
+  const second = await addCv('Fintech CV')
+  const app = freshApp().app
 
-  expect(chose.status).toBe(200)
-  expect((await getChat()).cvVersionId).toBe(cvVersionId)
+  await app.request(url('/chat/cv'), json('PUT', { cvVersionId: first, confirm: true }))
+  expect(await getChat()).toMatchObject({ cvVersionId: first, cvConfirmed: true, messages: [] })
+
+  await send(WRITE)
+  await app.request(url('/chat/cv'), json('PUT', { cvVersionId: second }))
+
+  const chat = await getChat()
+  expect(chat).toMatchObject({ cvVersionId: second, cvConfirmed: false })
+  expect(chat.messages.at(-1)).toMatchObject({ kind: 'cv-switch', cvVersionId: second })
+})
+
+test('"Use as Cover Letter" chooses a letter, but never an ordinary answer', async () => {
+  const cvVersionId = await addCv()
+  const { model } = spyModel([{}, { kind: 'answer', text: 'An answer.' }])
+  await send(WRITE, model, cvVersionId)
+  await send('Any tips?', model)
+  const [, letter, , answer] = (await getChat()).messages
+
+  const refused = await freshApp().app.request(url('/chat/cover-letter'), json('PUT', { messageId: answer!.id }))
+  expect(refused.status).toBe(400)
+  const chosen = await freshApp().app.request(url('/chat/cover-letter'), json('PUT', { messageId: letter!.id }))
+  expect(chosen.status).toBe(200)
+  expect((await getChat()).chosenLetterId).toBe(letter!.id)
+})
+
+test('a pasted letter joins the chat as the user\'s own and becomes the Cover Letter', async () => {
+  await addCv()
+  const response = await freshApp().app.request(url('/chat/pasted-letter'), json('POST', { text: '  My own letter.  ' }))
+  expect(response.status).toBe(200)
+
+  const chat = await getChat()
+  expect(chat.messages).toEqual([expect.objectContaining({ author: 'user', kind: 'letter', text: 'My own letter.' })])
+  expect(chat.chosenLetterId).toBe(chat.messages[0]!.id)
+
+  const empty = await freshApp().app.request(url('/chat/pasted-letter'), json('POST', { text: '   ' }))
+  expect(empty.status).toBe(400)
+})
+
+test('the AI is told a pasted letter is the user\'s own when asked to change it', async () => {
+  const cvVersionId = await addCv()
+  await freshApp().app.request(url('/chat/cv'), json('PUT', { cvVersionId }))
+  await freshApp().app.request(url('/chat/pasted-letter'), json('POST', { text: 'My own letter.' }))
+  const { model, requests } = spyModel()
+
+  await send('Make it shorter.', model)
+
+  expect(requests[0]!.turns[0]).toEqual({ role: 'user', text: 'Here is a Cover Letter I wrote myself:\n\nMy own letter.' })
+})
+
+test('Mark as Applied keeps a copy of the Cover Letter and the CV; later changes do not touch it', async () => {
+  const cvVersionId = await addCv()
+  await freshApp().app.request(url('/chat/cv'), json('PUT', { cvVersionId, confirm: true }))
+  await freshApp().app.request(url('/chat/pasted-letter'), json('POST', { text: 'The letter I sent.' }))
+
+  const applied = await freshApp().app.request(url('/application'), { method: 'POST' })
+  expect(applied.status).toBe(200)
+  await freshApp().app.request(url('/chat/pasted-letter'), json('POST', { text: 'A newer letter.' }))
+
+  const { application } = await getChat()
+  expect(application).toEqual({
+    appliedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    coverLetter: 'The letter I sent.',
+    cvVersionId,
+  })
+  const again = await freshApp().app.request(url('/application'), { method: 'POST' })
+  expect(again.status).toBe(409)
+})
+
+test('a Job can be marked Applied without a Cover Letter, and the mark can be undone', async () => {
+  await freshApp().app.request(url('/application'), { method: 'POST' })
+  expect((await getChat()).application).toMatchObject({ coverLetter: null, cvVersionId: null })
+
+  await freshApp().app.request(url('/application'), { method: 'DELETE' })
+  expect((await getChat()).application).toBeNull()
 })
 
 test('an unknown Job has no chat', async () => {

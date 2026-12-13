@@ -540,3 +540,21 @@ test('deleting a CV that does not exist says so', async () => {
   expect(response.status).toBe(404)
   expect(((await response.json()) as { error: string }).error).toBe('That CV was not found.')
 })
+
+test('a new version of an existing CV becomes its current version; the earlier one stays', async () => {
+  await addCv(freshApp(), { name: 'Frontend CV' })
+  const before = (await profile(freshApp())).cvs[0]!
+
+  const form = new FormData()
+  form.set('note', 'Tweaked for Northwind')
+  form.set('file', new File([pdfBytes('v2')], 'frontend-v2.pdf', { type: 'application/pdf' }))
+  const response = await freshApp().request(`/api/cvs/${before.id}/versions`, { method: 'POST', body: form })
+  expect(response.status).toBe(201)
+
+  const cv = (await profile(freshApp())).cvs[0]!
+  expect(cv.versions.map((v) => v.fileName)).toEqual(['frontend-flowcv.pdf', 'frontend-v2.pdf'])
+  expect(cv.currentVersionId).toBe(cv.versions[1]!.id)
+
+  const missing = await freshApp().request('/api/cvs/nope/versions', { method: 'POST', body: form })
+  expect(missing.status).toBe(404)
+})

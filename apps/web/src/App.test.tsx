@@ -116,7 +116,7 @@ test('adds a Manual Job from pasted text when the link is LinkedIn', async () =>
         added = true
         return { ok: true, json: async () => ({ job: saved }) }
       }
-      return { ok: true, json: async () => ({ jobs: added ? [...jobs, saved] : jobs }) }
+      return { ok: true, json: async () => jobPageReply(url) ?? { jobs: added ? [...jobs, saved] : jobs } }
     }),
   )
 
@@ -203,8 +203,20 @@ test('each screen has its own address: /profile opens the Profile, and the nav l
   expect(screen.getByRole('link', { name: 'Jobs' })).not.toHaveAttribute('aria-current')
 })
 
+/** What a Job page loads besides the Jobs: no Profile yet and an empty Job Chat. */
+function jobPageReply(url: string): unknown {
+  if (url === '/api/profile') return { exists: false, notOnMyCv: '', cvs: [], targetRoles: [] }
+  if (url.endsWith('/chat')) {
+    return { jobId: '', cvVersionId: null, cvConfirmed: false, chosenLetterId: null, messages: [], application: null, model: 'fake' }
+  }
+  return null
+}
+
 test('a Job opens at its own address, and a Job that does not exist says so', async () => {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ jobs }) }))
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => ({ ok: true, json: async () => jobPageReply(url) ?? { jobs } })),
+  )
 
   renderAt('/jobs/sample-northwind-frontend')
   expect(await screen.findByRole('heading', { name: 'Frontend Engineer' })).toBeInTheDocument()
