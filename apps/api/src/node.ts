@@ -4,6 +4,9 @@ import { loadConfig } from './config.ts'
 import { createPool } from './db/pool.ts'
 import { loadEnvFile } from './env.ts'
 import { createApp } from './app.ts'
+import { createCoverLetterModel } from './ai/create-model.ts'
+import { ChatRepository } from './chat/repository.ts'
+import { createChatService } from './chat/service.ts'
 import { FakeJobSource } from './jobs/fake-source.ts'
 import { prepareLocalDatabase } from './jobs/prepare.ts'
 import { LocalPdfStore } from './profile/pdf-store.ts'
@@ -25,7 +28,10 @@ try {
 }
 
 const profile = createProfileService(new PostgresProfileRepository(pool), new LocalPdfStore(config.pdfDir))
-const app = createApp(jobs, undefined, profile)
+const model = createCoverLetterModel(config.ai)
+console.log(`AI model: ${model.name}`)
+const chat = createChatService({ jobs, profile, chats: new ChatRepository(pool), model })
+const app = createApp(jobs, undefined, profile, chat)
 const server = serve(
   {
     fetch: app.fetch,

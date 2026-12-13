@@ -253,6 +253,10 @@ nav.side .brand {
   margin-top: 0.8rem;
 }
 
+.jobcoverletter {
+  margin-top: var(--space-lg);
+}
+
 .jobpage a {
   display: inline-block;
   margin-top: 1rem;

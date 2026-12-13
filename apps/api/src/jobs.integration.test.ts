@@ -30,7 +30,7 @@ beforeAll(async () => {
 })
 
 beforeEach(async () => {
-  await pool?.query('TRUNCATE jobs')
+  await pool?.query('TRUNCATE jobs CASCADE')
 })
 
 afterAll(async () => {

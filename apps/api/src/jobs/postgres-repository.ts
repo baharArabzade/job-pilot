@@ -38,6 +38,14 @@ export class PostgresJobRepository implements JobRepository {
     return result.rows.map(toJob)
   }
 
+  async find(id: string): Promise<Job | null> {
+    const result = await this.pool.query<JobRow>(
+      'SELECT id, title, company, location, url, source, description, posted_at FROM jobs WHERE id = $1',
+      [id],
+    )
+    return result.rows[0] ? toJob(result.rows[0]) : null
+  }
+
   async count(): Promise<number> {
     const result = await this.pool.query<{ count: number }>('SELECT count(*)::int AS count FROM jobs')
     return Number(result.rows[0]?.count ?? 0)

@@ -1,4 +1,6 @@
 import { Hono } from 'hono'
+import { chatRoutes } from './chat/routes.ts'
+import type { ChatService } from './chat/service.ts'
 import { manualJob } from './jobs/manual-job.ts'
 import { readPosting, type ReadOutcome } from './jobs/read-posting.ts'
 import type { JobRepository } from './jobs/repository.ts'
@@ -9,9 +11,11 @@ export function createApp(
   jobs: JobRepository,
   read: (url: string) => Promise<ReadOutcome> = readPosting,
   profile?: ProfileService,
+  chat?: ChatService,
 ) {
   const app = new Hono()
   if (profile) app.route('/', profileRoutes(profile))
+  if (chat) app.route('/', chatRoutes(chat))
 
   app.get('/api/jobs', async (c) => {
     return c.json({ jobs: await jobs.list() })

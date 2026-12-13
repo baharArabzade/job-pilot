@@ -2,10 +2,11 @@ import { Button } from '../../shared/components/button/button.tsx'
 import { IconButton } from '../../shared/components/icon-button/icon-button.tsx'
 import { InlineError } from '../../shared/components/inline-error/inline-error.tsx'
 import { TrashIcon } from '../../shared/icons/trash-icon.tsx'
+import { CoverLetterSection } from './cover-letter/cover-letter-section.tsx'
 import { jobMeta, type Job } from './jobs.ts'
 import { PostingText } from './posting.tsx'
 
-/** One Job in full: the posting text, a link to the original, and delete. */
+/** One Job in full: its Cover Letter, the posting text, a link to the original, and delete. */
 export function JobPage({
   job,
   busy,
@@ -38,6 +39,9 @@ export function JobPage({
         <h2>{job.title}</h2>
         <p className="meta">{jobMeta(job)}</p>
         <InlineError message={error} />
+        <div className="jobcoverletter">
+          <CoverLetterSection key={job.id} jobId={job.id} />
+        </div>
         <PostingText text={job.description} />
         <a href={job.url}>
           View {job.title} at {job.company}
